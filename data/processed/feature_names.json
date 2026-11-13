@@ -15,11 +15,9 @@
     "total_tabular": 87770,
     "train_tabular": 58490,
     "val_tabular": 14640,
-    "test_tabular": 14640,
-    "train_gru": 58420,
-    "val_gru": 14640,
-    "test_gru": 14640
+    "test_tabular": 14640
   },
+  "num_features": 55,
   "tabular_feature_names": [
     "latitude",
     "longitude",
@@ -77,23 +75,6 @@
     "wind_speed_rolling_24h_mean",
     "hotspot_count_rolling_24h_sum"
   ],
-  "gru_feature_names": [
-    "hotspot_count",
-    "avg_frp",
-    "max_frp",
-    "temperature_2m",
-    "relative_humidity_2m",
-    "wind_u",
-    "wind_v",
-    "wind_speed",
-    "hour_sin",
-    "hour_cos",
-    "month_sin",
-    "month_cos",
-    "latitude",
-    "longitude"
-  ],
-  "gru_window_size": 8,
   "target_leakage_prevention": "PM2.5 lag features were strictly excluded; models receive fire activity & weather inputs only.",
-  "scaling_protocol": "Fit strictly on Train set (2018-2021), applied to Val and Test"
+  "scaling_protocol": "StandardScaler fit strictly on Train set (2018-2021), applied to Train, Val, and Test."
 }
