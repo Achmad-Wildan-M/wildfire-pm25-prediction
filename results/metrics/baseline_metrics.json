@@ -1,0 +1,23 @@
+{
+  "model": "Linear Regression",
+  "model_class": "sklearn.linear_model.LinearRegression",
+  "split_evaluated": "validation",
+  "val_year": "2022",
+  "train_samples": 58490,
+  "val_samples": 14640,
+  "num_features": 55,
+  "hyperparameters": {
+    "copy_X": true,
+    "fit_intercept": true,
+    "n_jobs": null,
+    "positive": false,
+    "tol": 1e-06
+  },
+  "hyperparameter_tuning": "Not performed (default baseline parameters)",
+  "training_time_seconds": 0.481314,
+  "metrics": {
+    "mae": 10.517291,
+    "rmse": 13.794155,
+    "r2": -0.120104
+  }
+}
