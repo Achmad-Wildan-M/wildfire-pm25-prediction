@@ -31,9 +31,9 @@ Laporan ini mengikuti empat tahap ML Lifecycle, yaitu Learning Problem (L), Mode
 | Tahap | Fokus pada proyek |
 |---|---|
 | **Learning Problem [L]** | Merumuskan prediksi konsentrasi PM2.5 sebagai permasalahan regresi serta mengumpulkan dan menyiapkan data kebakaran hutan dan meteorologi. |
-| **Model Design [M]** | Merancang Decision Tree Regressor, XGBoost Regressor, dan Gated Recurrent Unit (GRU). |
+| **Model Design [M]** | Merancang model baseline (**Linear Regression**), model Machine Learning lanjutan (**Random Forest Regressor** / rencana lanjutan XGBoost), dan rencana model Deep Learning (**Gated Recurrent Unit / GRU**). |
 | **Optimization [O]** | Melatih model, menentukan loss function, melakukan tuning hyperparameter, dan mengendalikan overfitting. |
-| **Predict & Evaluate [P]** | Mengevaluasi prediksi menggunakan MAE, RMSE, dan R² serta membandingkan ketiga model. |
+| **Predict & Evaluate [P]** | Mengevaluasi prediksi menggunakan MAE, RMSE, dan R² serta membandingkan performa antarmodel. |
 
 Alur proyek:
 
@@ -201,13 +201,14 @@ Variabel yang direncanakan:
 
 **Catatan ketersediaan:** CAMS EAC4 merupakan data reanalysis dengan cakupan historis global. Berdasarkan katalog ADS, cakupan temporal EAC4 adalah 2003 hingga 2025 dengan resolusi waktu tiga jam, sehingga rencana periode 2018–2023 berada dalam cakupan tersebut. Ketersediaan setiap variabel, resolusi, satuan, dan periode harus diverifikasi pada katalog serta dokumentasi dataset sebelum pengunduhan.
 
-#### Rencana cakupan data
+#### Cakupan Data Aktual
 
-- Wilayah studi: [Ditentukan setelah pemeriksaan ketersediaan dan kelengkapan data; California merupakan kandidat awal].
-- Periode: Rencana awal 2018–2023, menyesuaikan ketersediaan dan kesesuaian produk data.
-- Resolusi waktu: Mengikuti resolusi CAMS yang digunakan; EAC4 menyediakan data dengan interval waktu tiga jam.
-- Resolusi spasial: Mengikuti grid CAMS EAC4, yaitu sekitar 0,75° × 0,75° (± 80 km).
-- Jumlah baris, jumlah kolom, dan ukuran file: [Diisi setelah data diunduh dan diaudit].
+- **Wilayah studi:** California (10 sel grid spasial pada resolusi CAMS EAC4).
+- **Periode:** 1 Juni 2018 – 30 November 2023 (`2018-06-01 21:00:00` hingga `2023-11-30 21:00:00`).
+- **Resolusi waktu:** Interval 3 jam.
+- **Resolusi spasial:** Grid CAMS EAC4 sebesar $0{,}75^\circ \times 0{,}75^\circ$ ($\pm 80$ km).
+- **Jumlah data mentah:** NASA FIRMS `73.710` baris (`14–15` kolom); CAMS EAC4 `87.840` baris (`8` kolom).
+- **Jumlah data terintegrasi & siap latih (tabular):** `87.770` baris (setelah membuang `70` baris warmup awal untuk fitur lag) dengan `55` fitur input (`tabular_feature_names`).
 
 ### 4.2 Deskripsi Fitur
 
@@ -230,38 +231,38 @@ Tabel berikut merupakan rancangan fitur yang akan dibentuk setelah proses integr
 
 **Catatan:** Daftar fitur final bergantung pada produk, variabel, dan satuan yang benar-benar berhasil diunduh. Konversi satuan PM2.5 harus mengikuti metadata variabel CAMS. Jika nilai tersedia dalam kg/m³, konversi ke µg/m³ dilakukan dengan mengalikan nilai dengan 10⁹. Fitur riwayat (lag) dan jendela waktu untuk GRU dibentuk dari fitur di atas pada tahap Feature Engineering (Bab 5).
 
-### 4.3 Kondisi Data
+### 4.3 Kondisi Data (Hasil Audit Aktual)
 
-Kondisi data belum dapat disimpulkan sebelum dataset diunduh dan diperiksa. Audit data akan mencakup:
-
-- **Missing Values:** [Diisi berdasarkan hasil pemeriksaan].
-- **Duplicate Data:** [Diisi berdasarkan hasil pemeriksaan].
-- **Outliers:** [Diisi berdasarkan hasil pemeriksaan].
+- **Missing Values:** `0` nilai kosong (`0.0%`) pada kedua dataset mentah (NASA FIRMS `73.710` baris dan CAMS EAC4 `87.840` baris).
+- **Duplicate Data:** `0` baris duplikat pada kedua dataset mentah.
+- **Outliers:** Pada data terintegrasi, `pm25` memiliki rata-rata `21,60` µg/m³, median `10,04` µg/m³, minimum `2,00` µg/m³, maksimum `467,39` µg/m³, dan skewness `4,57` (`12.440` observasi atau `14,17%` teridentifikasi sebagai pencilan IQR yang merepresentasikan episode kebakaran besar). `hotspot_count` memiliki rata-rata `0,84`, maksimum `57`, dan `12.028` periode (`13,69%`) dengan aktivitas api $>0$.
 - **Noise:** Data satelit dan reanalysis dapat memiliki ketidakpastian pengukuran atau estimasi.
-- **Data Quality Issues:** Perbedaan resolusi spasial dan temporal antara FIRMS dan CAMS perlu ditangani saat integrasi. Selain itu, model CAMS EAC4 menggunakan emisi kebakaran dari GFAS yang diturunkan dari pengamatan satelit (Fire Radiative Power), sehingga fitur kebakaran dan target PM2.5 tidak sepenuhnya independen. Hal ini dicantumkan sebagai keterbatasan dalam menafsirkan hasil.
-- **Asumsi Data:** Data memiliki ketergantungan spasial dan temporal. Pembagian data berdasarkan waktu akan dipertimbangkan untuk menghindari kebocoran data.
+- **Data Quality Issues:** Perbedaan resolusi spasial dan temporal antara FIRMS dan CAMS ditangani melalui agregasi spasial-temporal ke grid CAMS $0{,}75^\circ$ per 3 jam. Selain itu, model CAMS EAC4 menggunakan emisi kebakaran dari GFAS yang diturunkan dari pengamatan satelit (Fire Radiative Power), sehingga fitur kebakaran dan target PM2.5 tidak sepenuhnya independen. Hal ini dicantumkan sebagai keterbatasan dalam menafsirkan hasil.
+- **Asumsi Data:** Data memiliki ketergantungan spasial dan temporal, sehingga pembagian data dilakukan secara kronologis (bukan acak) untuk mencegah kebocoran data.
 
-### 4.4 Exploratory Data Analysis (EDA)
+### 4.4 Exploratory Data Analysis (EDA) Aktual
 
-EDA akan dilakukan setelah dataset berhasil dikumpulkan dan digabungkan. Visualisasi yang direncanakan meliputi:
+Hasil EDA dijalankan pada `notebooks/01_learning_problem_eda.ipynb` dan empat visualisasi utama disimpan di `results/figures/`:
 
-#### Visualisasi 1 – Distribusi Konsentrasi PM2.5
+#### Visualisasi 1 – Distribusi Konsentrasi PM2.5 (`results/figures/pm25_distribution_aqi.png`)
 
-**Visualisasi:** Histogram atau boxplot distribusi PM2.5.
+**Visualisasi:** Histogram dan klasifikasi standar kualitas udara WHO/EPA.  
+**Insight:** Distribusi PM2.5 sangat miring ke kanan (*right-skewed*, skewness `4,57`) dengan rata-rata `21,60` µg/m³ dan median `10,04` µg/m³. Sebanyak `17,48%` observasi melampaui pedoman 24 jam WHO (`15` µg/m³), dan `8,76%` masuk kategori *Unhealthy* hingga *Hazardous* terutama pada puncak kebakaran musim panas 2020 dan 2021.
 
-**Insight:** [Diisi setelah visualisasi dibuat, mencakup bentuk distribusi, nilai ekstrem, dan rentang konsentrasi].
+#### Visualisasi 2 – Aktivitas Hotspot dan PM2.5 (`results/figures/firms_frp_vs_pm25.png`)
 
-#### Visualisasi 2 – Aktivitas Hotspot dan PM2.5
+**Visualisasi:** Scatter/agregasi `hotspot_count` dan `avg_frp` terhadap konsentrasi PM2.5.  
+**Insight:** `hotspot_count` memiliki korelasi linier positif yang kuat dengan PM2.5 (`r = 0,631`). Pada kondisi tanpa hotspot (`0` hotspot), rata-rata PM2.5 hanya `15,56` µg/m³, sedangkan pada episode *megafire* (`>20` hotspot) rata-rata PM2.5 melonjak menjadi `187,69` µg/m³ (lebih dari 10 kali lipat).
 
-**Visualisasi:** Scatter plot atau grafik agregasi jumlah hotspot/FRP terhadap PM2.5.
+#### Visualisasi 3 – Hubungan Variabel Meteorologi dan PM2.5 (`results/figures/meteorological_correlation_heatmap.png`)
 
-**Insight:** [Diisi setelah analisis dilakukan. Hubungan yang terlihat tidak langsung diartikan sebagai hubungan sebab-akibat].
+**Visualisasi:** Matriks korelasi Pearson antara variabel kebakaran, meteorologi, dan PM2.5.  
+**Insight:** Variabel kebakaran mendominasi korelasi linier langsung (`hotspot_count` `r = 0,63`, `avg_frp` `r = 0,58`), sedangkan variabel meteorologi memiliki korelasi linier langsung yang kecil (`temperature_2m` `r = 0,04`, `wind_speed` `r = -0,03`) karena pengaruhnya bersifat non-linier fisis (misalnya kecepatan angin rendah `<1,5` m/s memerangkap asap di dekat permukaan).
 
-#### Visualisasi 3 – Hubungan Variabel Meteorologi dan PM2.5
+#### Visualisasi 4 – Pola Spasio-Temporal California (`results/figures/california_spatiotemporal_wildfire_pm25.png`)
 
-**Visualisasi:** Heatmap korelasi atau scatter plot suhu, kelembapan, komponen angin, dan PM2.5.
-
-**Insight:** [Diisi berdasarkan hasil analisis aktual].
+**Visualisasi:** Peta sebaran hotspot & PM2.5 di California serta tren bulanan (musiman) dan diurnal.  
+**Insight:** Hotspot terkonsentrasi di California Utara (*Sierra Nevada* dan *Northern Coastal Ranges*), sementara akumulasi asap memburuk di lembah (*Central Valley* dan *San Joaquin*). Puncak musiman terjadi konsisten pada Agustus (`35,78` µg/m³) dan September (`35,16` µg/m³), serta puncak diurnal pada malam hingga dini hari (`21:00–00:00` UTC) akibat inversi suhu malam hari.
 
 ---
 
@@ -310,16 +311,16 @@ Transformasi yang direncanakan:
 
 Scaler akan di-fit hanya menggunakan data training, kemudian diterapkan pada validation dan test set untuk mencegah data leakage. Model berbasis pohon seperti Decision Tree dan XGBoost umumnya tidak membutuhkan scaling fitur.
 
-### 5.4 Data Splitting
+### 5.4 Data Splitting (Implementasi Aktual)
 
-Karena data memiliki dimensi waktu, strategi pembagian yang direncanakan adalah pembagian kronologis, bukan random split.
+Karena data memiliki dimensi waktu, pembagian dilakukan secara **kronologis** (bukan *random split*) pada `notebooks/01_learning_problem_and_data_preparation.ipynb` setelah membuang `70` baris warmup awal:
 
-Rencana awal:
-- Training set: 2018–2021.
-- Validation set: 2022.
-- Test set: 2023.
-
-Pembagian tersebut bersifat rencana dan akan disesuaikan dengan periode serta kelengkapan data akhir. Test set tidak digunakan untuk tuning hyperparameter. Jika periode data berubah, batas pembagian akan diperbarui dan didokumentasikan. Fitur lag dan jendela waktu hanya menggunakan langkah waktu sebelumnya dan tidak melintasi batas antarperiode pembagian.
+- **Training set (2018–2021):** `58.490` sampel (`66,64%`) — disimpan di `data/processed/train.csv` & `train_scaled.csv`.
+- **Validation set (2022):** `14.640` sampel (`16,68%`) — disimpan di `data/processed/val.csv` & `val_scaled.csv`.
+- **Test set (2023):** `14.640` sampel (`16,68%`) — disimpan di `data/processed/test.csv` & `test_scaled.csv` (tetap terkunci dan tidak disentuh pada tahap Model Design).
+- **Scaling:** `StandardScaler` (`tabular_scaler.joblib`) di-**fit hanya pada Training set (2018–2021)**, kemudian diterapkan pada Validation dan Test set.
+- **Total fitur input tabular:** `55` fitur (`tabular_feature_names` di `data/processed/feature_names.json`), termasuk fitur lag `t-1` s.d. `t-7` dan rolling 24 jam tanpa fitur lag `pm25` (mencegah *target leakage*).
+- **Dataset sekuens GRU (persiapan):** `train_gru` = `58.420`, `val_gru` = `14.640`, `test_gru` = `14.640` (window = `8` langkah waktu, `14` fitur).
 
 ### 5.5 Data Balancing
 
@@ -337,6 +338,87 @@ Data balancing seperti SMOTE tidak direncanakan karena proyek merupakan tugas re
 
 ---
 
+## 6. MODEL DESIGN [M]
+
+Pada tahap **Model Design [M]** (Minggu 12), fokus eksperimen adalah merancang, memahami *hypothesis space* serta *inductive bias*, dan membandingkan **Baseline Model (Linear Regression)** dengan **Advanced ML Model (Random Forest Regressor)** pada pipeline data yang identik (`data/processed/train_scaled.csv` dan `data/processed/val_scaled.csv`, `55` fitur input, `0` kebocoran target `pm25`). Seluruh evaluasi dilakukan **hanya pada Validation Set (2022, 14.640 sampel)**, sedangkan Test Set (2023) tetap terkunci untuk tahap evaluasi akhir.
+
+### 6.1 Baseline Model — Linear Regression (`notebooks/03_model_design_baseline_ml.ipynb`)
+
+#### 6.1.1 Konsep Model Design, Hypothesis Space, dan Inductive Bias
+
+Tahap *Model Design* mendefinisikan ruang fungsi (*hypothesis space*, $\mathcal{H}$) yang dapat dipelajari model sebelum proses optimasi/tuning berat dilakukan. *Inductive bias* adalah asumsi bawaan algoritma dalam memilih fungsi terbaik dari $\mathcal{H}$. Pada regresi linier, $\mathcal{H}$ dibatasi pada kombinasi linier seluruh fitur input, dengan *inductive bias* berupa asumsi bahwa perubahan target `pm25` bersifat proporsional dan aditif terhadap setiap fitur.
+
+#### 6.1.2 Formulasi Matematis & Alasan Pemilihan Baseline
+
+Model Linear Regression memodelkan hubungan antara 55 fitur terstandarisasi $\mathbf{x} = (x_1, x_2, \dots, x_{55})$ dan target konsentrasi PM2.5 ($y$) sebagai:
+
+$$\hat{y} = \beta_0 + \sum_{i=1}^{55} \beta_i x_i$$
+
+Parameter $\beta$ diestimasi dengan metode *Ordinary Least Squares* (OLS) yang meminimalkan *Mean Squared Error* (MSE). Model ini dipilih sebagai **baseline** karena sederhana, cepat dilatih, deterministik, mudah diinterpretasikan melalui bobot koefisien $\beta_i$, serta menjadi tolok ukur minimum bagi model nonlinier yang lebih kompleks.
+
+#### 6.1.3 Implementasi & Konfigurasi Baseline
+
+Model dilatih menggunakan `sklearn.linear_model.LinearRegression` pada `train_scaled.csv` (`58.490` baris, `55` fitur) dengan parameter default tanpa tuning (`copy_X=True`, `fit_intercept=True`, `n_jobs=None`, `positive=False`, `tol=1e-06`).
+
+#### 6.1.4 Hasil Evaluasi Validation Set (2022)
+
+Hasil evaluasi tersimpan di `results/metrics/baseline_metrics.json`:
+- **MAE (Validation):** `10.517291` µg/m³
+- **RMSE (Validation):** `13.794155` µg/m³
+- **R² (Validation):** `-0.120104`
+- **Waktu Training:** `0.481314` detik
+
+#### 6.1.5 Analisis Awal & Peran Benchmark
+
+Linear Regression selesai dilatih dalam waktu kurang dari setengah detik (`0.481314` s). Nilai R² yang negatif (`-0.120104`) pada data validasi tahun 2022 menunjukkan bahwa model linier murni belum mampu menjelaskan variansi PM2.5 dengan baik—baik karena hubungan antara aktivitas kebakaran dan kondisi meteorologi (seperti stagnasi angin dan inversi suhu) bersifat nonlinier, maupun karena adanya pergeseran distribusi episode kebakaran antara periode latih (2018–2021) dan validasi (2022). Hasil ini menjadi benchmark objektif untuk mengukur apakah model nonlinier mampu memberikan perbaikan.
+
 ---
 
-**Catatan pengisian:** Dokumen ini merupakan draf laporan berdasarkan rancangan proyek dan README, mencakup Bab 1–5 dan telah disesuaikan dengan revisi tiga model (Decision Tree Regressor, XGBoost Regressor, dan GRU). Semua bagian bertanda `[ ... ]` atau instruksi pengisian perlu diperbarui berdasarkan informasi resmi mata kuliah dan hasil eksperimen yang benar-benar diperoleh. Jangan mengisi jumlah sampel, hasil metrik, waktu training, atau temuan EDA sebelum proses tersebut dilakukan.
+### 6.2 Advanced ML Model — Random Forest Regressor (`notebooks/03_model_design_advanced_ml.ipynb`)
+
+#### 6.2.1 Konsep Ensemble & Pemilihan Random Forest Regressor
+
+Random Forest Regressor adalah model *ensemble learning* berbasis *bagging* (*Bootstrap Aggregating*) yang menggabungkan banyak *Decision Tree* independen. Setiap pohon dilatih pada sampel acak dengan pengembalian (*bootstrap sample*) dari data latih dan memilih subset fitur acak di setiap pemisahan (*split*). Prediksi akhir diperoleh dari rata-rata prediksi seluruh pohon:
+
+$$\hat{y}_{\text{RF}}(\mathbf{x}) = \frac{1}{B} \sum_{b=1}^{B} T_b(\mathbf{x})$$
+
+Model ini dipilih untuk data tabular lingkungan karena mampu memodelkan hubungan nonlinier dan interaksi antarfitur tanpa mengasumsikan linearitas.
+
+#### 6.2.2 Mekanisme Kerja & Kemampuan Menangkap Non-linearitas
+
+Berbeda dengan Linear Regression yang membatasi $\mathcal{H}$ pada bidang datar, setiap pohon keputusan mempartisi ruang fitur secara rekursif menggunakan aturan ambang batas (*threshold*), misalnya kombinasi antara `hotspot_count` tinggi dan `wind_speed` rendah. Dengan menggabungkan banyak pohon, Random Forest dapat merepresentasikan interaksi kompleks antarfitur kebakaran, lag temporal (`t-1` s.d. `t-7`), dan variabel cuaca.
+
+#### 6.2.3 Implementasi, Konfigurasi Awal & Evaluasi Validation Set (2022)
+
+Model dilatih menggunakan `sklearn.ensemble.RandomForestRegressor` pada dataset yang sama (`train_scaled.csv`, `58.490` baris, `55` fitur) dan dievaluasi pada `val_scaled.csv` (`14.640` baris, tahun 2022) dengan konfigurasi awal:
+- `n_estimators=100` (jumlah pohon dalam ensemble)
+- `max_depth=15` (kedalaman maksimum tiap pohon)
+- `min_samples_split=2` (minimum sampel untuk membelah node)
+- `min_samples_leaf=1` (minimum sampel pada daun akhir)
+- `random_state=42`, `n_jobs=-1`
+
+Hasil evaluasi aktual tersimpan di `results/metrics/advanced_metrics.json`:
+- **MAE (Validation):** `10.583428` µg/m³
+- **RMSE (Validation):** `22.774900` µg/m³
+- **R² (Validation):** `-2.053381`
+- **Waktu Training:** `44.7523` detik
+
+---
+
+### 6.3 Perbandingan Model (Linear Regression vs Random Forest Regressor)
+
+Tabel berikut merangkum hasil evaluasi aktual pada **Validation Set (2022, 14.640 sampel)**:
+
+| Model | Dataset & Fitur | MAE (µg/m³) | RMSE (µg/m³) | R² | Waktu Training (detik) |
+|---|---|---|---|---|---|
+| **Linear Regression (Baseline)** | `train_scaled` → `val_scaled` (55 fitur) | **10.517291** | **13.794155** | **-0.120104** | **0.481314** |
+| **Random Forest Regressor (Advanced)** | `train_scaled` → `val_scaled` (55 fitur) | 10.583428 | 22.774900 | -2.053381 | 44.7523 |
+
+#### Analisis Objektif (6 Poin Perbandingan)
+
+1. **Performa Prediksi (MAE, RMSE, R²):** Secara keseluruhan pada data validasi 2022 sebelum tahap *tuning*, **Linear Regression mengungguli Random Forest Regressor** pada seluruh metrik: MAE sedikit lebih rendah (`10.517291` vs `10.583428` µg/m³), RMSE jauh lebih rendah (`13.794155` vs `22.774900` µg/m³), dan R² lebih tinggi (`-0.120104` vs `-2.053381`).
+2. **Bias–Variance Tradeoff & Overfitting:** Random Forest dengan konfigurasi awal yang dalam (`max_depth=15`, `min_samples_split=2`, `min_samples_leaf=1`) memiliki *variance* tinggi dan cenderung menghafal lonjakan ekstrem *megafire* tahun 2020–2021 pada data latih. Ketika menghadapi distribusi tahun 2022 yang berbeda (*temporal distribution shift*), beberapa prediksi ekstrem menghasilkan kuadrat error besar yang menaikkan RMSE secara tajam (`22.774900` µg/m³). Sebaliknya, *inductive bias* linier yang kaku pada Linear Regression bertindak sebagai regularisasi alami yang lebih stabil terhadap outlier.
+3. **Kemampuan Menangkap Pola Nonlinier:** Meskipun Random Forest secara teoretis mampu menangkap interaksi nonlinier antara api dan meteorologi, kapasitas tersebut justru berbalik menjadi *overfitting* apabila kompleksitas pohon tidak dibatasi pada tahap *Optimization*.
+4. **Efisiensi Komputasi:** Linear Regression melatih 58.490 sampel hanya dalam `0.481314` detik, sekitar **93 kali lebih cepat** dibandingkan Random Forest (`44.7523` detik).
+5. **Interpretabilitas:** Linear Regression menawarkan interpretabilitas langsung melalui koefisien setiap fitur, sedangkan Random Forest menyediakan *feature importance* berbasis penurunan impuritas untuk mengidentifikasi fitur paling berpengaruh.
+6. **Implikasi untuk Tahap Optimization [O]:** Hasil validasi ini menunjukkan secara empiris bahwa model yang lebih kompleks tidak otomatis lebih baik tanpa regularisasi yang tepat. Pada tahap **Optimization [O]** berikutnya, Random Forest perlu di-tuning (misalnya membatasi `max_depth`, menaikkan `min_samples_leaf`, dan mengatur `max_features`), serta dibandingkan dengan model *boosting* (XGBoost) dan *sequence* (GRU) sebelum evaluasi akhir pada Test Set (2023).

@@ -51,6 +51,7 @@ results/figures/*
 !results/figures/*.png
 results/metrics/*
 !results/metrics/.gitkeep
+!results/metrics/*.json
 *.log
 
 # Environments & IDE
@@ -60,4 +61,9 @@ results/metrics/*
 *.sublime-workspace
 .DS_Store
 Thumbs.db
+
+# Local study & presentation guides (never commit/push)
+PANDUAN_PRESENTASI_MINGGU_11_12.md
+temp_*.txt
+extracted_*.txt
 
