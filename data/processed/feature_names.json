@@ -1,21 +1,25 @@
 {
-  "project": "Wildfire PM2.5 Prediction",
+  "project": "Wildfire PM2.5 Prediction (Real Data)",
+  "data_sources": [
+    "NASA FIRMS MODIS (2022-09 to 2025-12, California)",
+    "Open-Meteo CAMS Air Quality & ERA5 Historical Weather (2022-09 to 2025-12, 10 CA grid points)"
+  ],
   "target_variable": "pm25",
   "target_unit": "ug/m3",
   "temporal_resolution": "3-hour",
-  "spatial_resolution": "0.75 degree CAMS EAC4 grid",
+  "spatial_resolution": "10 representative California grid points",
   "region": "California",
   "time_coverage": {
-    "full_range": "2018-06-01 21:00:00 to 2023-11-30 21:00:00",
-    "train_years": "2018-2021",
-    "val_year": "2022",
-    "test_year": "2023"
+    "full_range": "2022-09-01 21:00:00 to 2025-12-31 21:00:00",
+    "train_years": "2022-09-01 to 2023-12-31",
+    "val_year": "2024",
+    "test_year": "2025"
   },
   "sample_counts": {
-    "total_tabular": 87770,
-    "train_tabular": 58490,
-    "val_tabular": 14640,
-    "test_tabular": 14640
+    "total_tabular": 97370,
+    "train_tabular": 38890,
+    "val_tabular": 29280,
+    "test_tabular": 29200
   },
   "num_features": 55,
   "tabular_feature_names": [
@@ -76,5 +80,5 @@
     "hotspot_count_rolling_24h_sum"
   ],
   "target_leakage_prevention": "PM2.5 lag features were strictly excluded; models receive fire activity & weather inputs only.",
-  "scaling_protocol": "StandardScaler fit strictly on Train set (2018-2021), applied to Train, Val, and Test."
+  "scaling_protocol": "StandardScaler fit strictly on Train set (2022-09 to 2023-12), applied to Train, Val, and Test."
 }
