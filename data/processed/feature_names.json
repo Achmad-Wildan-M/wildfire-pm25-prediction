@@ -4,6 +4,12 @@
     "NASA FIRMS MODIS (2022-09 to 2025-12, California)",
     "Open-Meteo CAMS Air Quality & ERA5 Historical Weather (2022-09 to 2025-12, 10 CA grid points)"
   ],
+  "raw_record_counts": {
+    "firms_hotspots": 34314,
+    "cams_era5_3h": 97440,
+    "total_raw_records": 131754,
+    "integrated_before_lag_drop": 97440
+  },
   "target_variable": "pm25",
   "target_unit": "ug/m3",
   "temporal_resolution": "3-hour",
@@ -79,6 +85,11 @@
     "wind_speed_rolling_24h_mean",
     "hotspot_count_rolling_24h_sum"
   ],
+  "planned_models": {
+    "baseline": "Decision Tree Regressor",
+    "advanced": "XGBoost Regressor",
+    "deep_learning": "GRU"
+  },
   "target_leakage_prevention": "PM2.5 lag features were strictly excluded; models receive fire activity & weather inputs only.",
-  "scaling_protocol": "StandardScaler fit strictly on Train set (2022-09 to 2023-12), applied to Train, Val, and Test."
+  "scaling_protocol": "StandardScaler fit strictly on Train set (2022-09 to 2023-12) and saved to tabular_scaler.joblib for future DL use."
 }
