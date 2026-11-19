@@ -1,23 +1,39 @@
 {
-  "model": "Linear Regression",
-  "model_class": "sklearn.linear_model.LinearRegression",
+  "model": "Decision Tree Regressor",
+  "model_class": "sklearn.tree.DecisionTreeRegressor",
   "split_evaluated": "validation",
   "val_year": "2024",
   "train_samples": 38890,
   "val_samples": 29280,
   "num_features": 55,
+  "tree_depth": 8,
+  "n_leaves": 141,
   "hyperparameters": {
-    "copy_X": true,
-    "fit_intercept": true,
-    "n_jobs": null,
-    "positive": false,
-    "tol": 1e-06
+    "max_depth": 8,
+    "min_samples_split": 10,
+    "min_samples_leaf": 5,
+    "criterion": "squared_error",
+    "random_state": 42
   },
-  "hyperparameter_tuning": "Not performed (default baseline parameters)",
-  "training_time_seconds": 0.221966,
+  "all_hyperparameters": {
+    "ccp_alpha": 0.0,
+    "criterion": "squared_error",
+    "max_depth": 8,
+    "max_features": null,
+    "max_leaf_nodes": null,
+    "min_impurity_decrease": 0.0,
+    "min_samples_leaf": 5,
+    "min_samples_split": 10,
+    "min_weight_fraction_leaf": 0.0,
+    "monotonic_cst": null,
+    "random_state": 42,
+    "splitter": "best"
+  },
+  "hyperparameter_tuning": "Not performed (bounded baseline parameters to prevent overfitting)",
+  "training_time_seconds": 0.668609,
   "metrics": {
-    "mae": 4.715258,
-    "rmse": 7.400104,
-    "r2": 0.136046
+    "mae": 4.033975,
+    "rmse": 7.918657,
+    "r2": 0.010723
   }
 }
