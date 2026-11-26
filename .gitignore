@@ -1,0 +1,63 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Jupyter Notebook
+.ipynb_checkpoints
+*/.ipynb_checkpoints/*
+
+# Data files (keep raw large files out of Git)
+data/raw/*
+!data/raw/.gitkeep
+!data/raw/sample_*
+!data/raw/*.csv
+data/processed/*
+!data/processed/.gitkeep
+!data/processed/sample_*
+!data/processed/*.csv
+!data/processed/*.npz
+!data/processed/*.json
+!data/processed/*.joblib
+
+# Models (weights and checkpoints)
+models/*
+!models/.gitkeep
+
+# Results & Logs
+results/figures/*
+!results/figures/.gitkeep
+!results/figures/*.png
+results/metrics/*
+!results/metrics/.gitkeep
+*.log
+
+# Environments & IDE
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+.DS_Store
+Thumbs.db
+
