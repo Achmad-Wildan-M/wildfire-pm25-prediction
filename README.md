@@ -31,7 +31,7 @@ Laporan ini mengikuti empat tahap ML Lifecycle, yaitu Learning Problem (L), Mode
 | Tahap | Fokus pada proyek |
 |---|---|
 | **Learning Problem [L]** | Merumuskan prediksi konsentrasi PM2.5 sebagai permasalahan regresi serta mengumpulkan dan menyiapkan data kebakaran hutan dan meteorologi. |
-| **Model Design [M]** | Merancang model baseline (**Linear Regression**), model Machine Learning lanjutan (**Random Forest Regressor** / rencana lanjutan XGBoost), dan rencana model Deep Learning (**Gated Recurrent Unit / GRU**). |
+| **Model Design [M]** | Merancang model baseline (**Decision Tree Regressor**), model Machine Learning lanjutan (**XGBoost Regressor**), dan rencana model Deep Learning (**Gated Recurrent Unit / GRU**). |
 | **Optimization [O]** | Melatih model, menentukan loss function, melakukan tuning hyperparameter, dan mengendalikan overfitting. |
 | **Predict & Evaluate [P]** | Mengevaluasi prediksi menggunakan MAE, RMSE, dan R² serta membandingkan performa antarmodel. |
 
@@ -315,10 +315,10 @@ Scaler akan di-fit hanya menggunakan data training, kemudian diterapkan pada val
 
 Karena data memiliki dimensi waktu, pembagian dilakukan secara **kronologis** (bukan *random split*) pada `notebooks/01_learning_problem_and_data_preparation.ipynb` setelah membuang `70` baris warmup awal:
 
-- **Training set (2022-09-01 s.d. 2023-12-31):** `38.890` sampel (`39,94%`) — disimpan di `data/processed/train.csv` & `train_scaled.csv`.
-- **Validation set (2024):** `29.280` sampel (`30,07%`) — disimpan di `data/processed/val.csv` & `val_scaled.csv`.
-- **Test set (2025):** `29.200` sampel (`29,99%`) — disimpan di `data/processed/test.csv` & `test_scaled.csv` (tetap terkunci dan tidak disentuh pada tahap Model Design).
-- **Scaling:** `StandardScaler` (`tabular_scaler.joblib`) di-**fit hanya pada Training set (2022-09 s.d. 2023-12)**, kemudian diterapkan pada Train, Validation, dan Test set.
+- **Training set (2022-09-01 s.d. 2023-12-31):** `38.890` sampel (`39,94%`) — disimpan di `data/processed/train.csv`.
+- **Validation set (2024):** `29.280` sampel (`30,07%`) — disimpan di `data/processed/val.csv`.
+- **Test set (2025):** `29.200` sampel (`29,99%`) — disimpan di `data/processed/test.csv` (tetap terkunci dan tidak disentuh pada tahap Model Design).
+- **Scaling:** `StandardScaler` (`tabular_scaler.joblib`) di-**fit hanya pada Training set (2022-09 s.d. 2023-12)** untuk kebutuhan model Deep Learning (GRU) pada tahap berikutnya, sedangkan model berbasis pohon (`DecisionTreeRegressor` dan `XGBRegressor`) dilatih langsung pada `train.csv` dan `val.csv` tanpa scaling.
 - **Total fitur input tabular:** `55` fitur (`tabular_feature_names` di `data/processed/feature_names.json`), termasuk fitur lag `t-1` s.d. `t-7` dan rolling 24 jam tanpa fitur lag `pm25` (mencegah *target leakage*).
 
 ### 5.5 Data Balancing
@@ -327,100 +327,105 @@ Data balancing seperti SMOTE tidak direncanakan karena proyek merupakan tugas re
 
 ### 5.6 Ringkasan Data Preparation
 
-| Proses | Apa yang dilakukan | Mengapa penting |
-|---|---|---|
-| Data cleaning | Memeriksa missing values, duplikasi, nilai tidak wajar, dan tipe data | Menjaga kualitas data sebelum pemodelan |
-| Data integration | Menyelaraskan FIRMS dan CAMS berdasarkan lokasi serta waktu | Membentuk satu dataset dengan fitur dan target yang sesuai |
-| Feature engineering | Membentuk jumlah hotspot, rata-rata FRP, fitur waktu, dan fitur riwayat (lag) per grid/periode | Merepresentasikan aktivitas kebakaran dan konteks temporal dalam bentuk fitur tabular |
-| Transformation | Konversi satuan, format waktu, scaling bila diperlukan, dan pembentukan jendela waktu untuk GRU | Menyesuaikan data dengan kebutuhan model |
-| Data splitting | Membagi data secara kronologis | Menguji kemampuan model pada periode yang lebih baru dan mengurangi data leakage |
+| Proses | Apa yang dilakukan | Mengapa penting | Bagaimana dilakukan |
+|---|---|---|---|
+| Data cleaning | Memeriksa missing values, duplikasi, nilai tidak wajar, dan tipe data | Menjaga kualitas data sebelum pemodelan | Audit `0` missing values & `0` duplikat pada `34.314` baris FIRMS dan `97.440` baris CAMS/ERA5; standardisasi datetime UTC |
+| Data integration | Menyelaraskan FIRMS dan CAMS/ERA5 berdasarkan lokasi serta waktu | Membentuk satu dataset dengan fitur dan target yang sesuai | Agregasi hotspot ke 10 titik grid California pada resolusi interval 3 jam (`97.440` baris terintegrasi) |
+| Feature engineering | Membentuk `hotspot_count`, `avg_frp`, fitur waktu siklik, dan fitur riwayat (`lag` t-1..t-7) | Merepresentasikan aktivitas kebakaran dan konteks temporal dalam bentuk fitur tabular | Menghasilkan `55` fitur input (membuang `70` baris warmup awal $\rightarrow$ `97.370` baris, tanpa fitur lag `pm25`) |
+| Transformation | Konversi format waktu, `StandardScaler` fit pada Train untuk GRU masa depan | Menyesuaikan data dengan kebutuhan model tanpa *data leakage* | `tabular_scaler.joblib` di-fit pada `train.csv`; model pohon memakai `train.csv`/`val.csv` langsung |
+| Data splitting | Membagi data secara kronologis | Menguji kemampuan model pada periode yang lebih baru dan mencegah *temporal leakage* | Train: 2022-09..2023-12 (`38.890`), Val: 2024 (`29.280`), Test: 2025 (`29.200`, terkunci) |
 
 ---
 
 ## 6. MODEL DESIGN [M]
 
-Pada tahap **Model Design [M]** (Minggu 12), fokus eksperimen adalah merancang, memahami *hypothesis space* serta *inductive bias*, dan membandingkan **Baseline Model (Linear Regression)** dengan **Advanced ML Model (Random Forest Regressor)** pada pipeline data real yang identik (`data/processed/train_scaled.csv` dan `data/processed/val_scaled.csv`, `55` fitur input, `0` kebocoran target `pm25`). Seluruh evaluasi dilakukan **hanya pada Validation Set (2024, 29.280 sampel)**, sedangkan Test Set (2025, 29.200 sampel) tetap terkunci untuk tahap evaluasi akhir.
+Pada tahap **Model Design [M]** (Minggu 12), fokus eksperimen adalah merancang, memahami *hypothesis space* serta *inductive bias*, dan membandingkan **Baseline Model (Decision Tree Regressor)** dengan **Advanced ML Model (XGBoost Regressor)** pada pipeline data real yang identik (`data/processed/train.csv` dan `data/processed/val.csv`, `55` fitur input, `0` kebocoran target `pm25`). Seluruh evaluasi dilakukan **hanya pada Validation Set (2024, 29.280 sampel)**, sedangkan Test Set (2025, 29.200 sampel) tetap terkunci untuk tahap evaluasi akhir.
 
-### 6.1 Baseline Model — Linear Regression (`notebooks/03_model_design_baseline_ml.ipynb`)
+### 6.1 Baseline Model — Decision Tree Regressor (`notebooks/03_model_design_baseline_ml.ipynb`)
 
 #### 6.1.1 Konsep Model Design, Hypothesis Space, dan Inductive Bias
 
-Tahap *Model Design* mendefinisikan ruang fungsi (*hypothesis space*, $\mathcal{H}$) yang dapat dipelajari model sebelum proses optimasi/tuning berat dilakukan. *Inductive bias* adalah asumsi bawaan algoritma dalam memilih fungsi terbaik dari $\mathcal{H}$. Pada regresi linier, $\mathcal{H}$ dibatasi pada kombinasi linier seluruh fitur input, dengan *inductive bias* berupa asumsi bahwa perubahan target `pm25` bersifat proporsional dan aditif terhadap setiap fitur.
+Tahap *Model Design* mendefinisikan ruang fungsi (*hypothesis space*, $\mathcal{H}$) yang dapat dipelajari model sebelum proses optimasi/tuning berat dilakukan. *Inductive bias* adalah asumsi bawaan algoritma dalam memilih fungsi terbaik dari $\mathcal{H}$. Pada *Decision Tree Regressor*, $\mathcal{H}$ terdiri atas partisi ruang fitur berbentuk kotak-kotak ortogonal (*axis-aligned step functions*), dengan *inductive bias* berupa pemisahan rekursif berbasis ambang batas (*threshold*) yang memaksimalkan penurunan varians (*squared error*) pada tiap simpul.
 
 #### 6.1.2 Formulasi Matematis & Alasan Pemilihan Baseline
 
-Model Linear Regression memodelkan hubungan antara 55 fitur terstandarisasi $\mathbf{x} = (x_1, x_2, \dots, x_{55})$ dan target konsentrasi PM2.5 ($y$) sebagai:
+Decision Tree Regressor membagi ruang 55 fitur menjadi $M$ daerah (daun) $R_1, R_2, \dots, R_M$ yang saling lepas dan memprediksi rata-rata nilai target pada setiap daun:
 
-$$\hat{y} = \beta_0 + \sum_{i=1}^{55} \beta_i x_i$$
+$$\hat{y}(\mathbf{x}) = \sum_{m=1}^{M} c_m \cdot \mathbb{I}(\mathbf{x} \in R_m), \quad c_m = \frac{1}{|R_m|} \sum_{i \in R_m} y_i$$
 
-Parameter $\beta$ diestimasi dengan metode *Ordinary Least Squares* (OLS) yang meminimalkan *Mean Squared Error* (MSE). Model ini dipilih sebagai **baseline** karena sederhana, cepat dilatih, deterministik, mudah diinterpretasikan melalui bobot koefisien $\beta_i$, serta menjadi tolok ukur minimum bagi model nonlinier yang lebih kompleks.
+Model ini dipilih sebagai **baseline** karena tidak memerlukan scaling fitur, mampu menangkap hubungan nonlinier dasar, cepat dilatih, mudah diinterpretasikan melalui aturan percabangan, serta menjadi pembanding langsung yang setara bagi model ensemble berbasis pohon (`XGBoost`).
 
 #### 6.1.3 Implementasi & Konfigurasi Baseline
 
-Model dilatih menggunakan `sklearn.linear_model.LinearRegression` pada `train_scaled.csv` (`38.890` baris, 2022-09 s.d. 2023-12, `55` fitur) dengan parameter default tanpa tuning (`copy_X=True`, `fit_intercept=True`, `n_jobs=None`, `positive=False`, `tol=1e-06`).
+Model dilatih menggunakan `sklearn.tree.DecisionTreeRegressor` pada `train.csv` (`38.890` baris, 2022-09-01 s.d. 2023-12-31, `55` fitur) dengan kedalaman dibatasi agar baseline tidak mengalami *overfitting* parah (tanpa tuning):
+- `max_depth=8` (kedalaman maksimum pohon, menghasilkan `tree_depth=8` dan `n_leaves=141`)
+- `min_samples_split=10` (minimum sampel untuk membelah simpul)
+- `min_samples_leaf=5` (minimum sampel pada daun akhir)
+- `criterion='squared_error'`, `random_state=42`
 
 #### 6.1.4 Hasil Evaluasi Validation Set (2024)
 
-Hasil evaluasi tersimpan di `results/metrics/baseline_metrics.json`:
-- **MAE (Validation):** `4.715258` µg/m³
-- **RMSE (Validation):** `7.400104` µg/m³
-- **R² (Validation):** `0.136046`
-- **Waktu Training:** `0.221966` detik
+Hasil evaluasi tersimpan di `results/metrics/baseline_metrics.json` (model disimpan di `models/baseline_decision_tree.joblib`):
+- **MAE (Validation):** `4.033975` µg/m³
+- **RMSE (Validation):** `7.918657` µg/m³
+- **R² (Validation):** `0.010723`
+- **Waktu Training:** `0.668609` detik
 
 #### 6.1.5 Analisis Awal & Peran Benchmark
 
-Linear Regression selesai dilatih dalam `0.221966` detik dan menghasilkan R² positif sebesar `0.136046` pada data validasi tahun 2024, membuktikan adanya sinyal prediktif dari fitur kebakaran dan meteorologi meskipun tanpa fitur lag target `pm25`. Namun, asumsi linearitas membatasi kemampuannya dalam memodelkan interaksi kompleks (seperti kombinasi intensitas api dan stagnasi angin), sehingga diperlukan pembanding nonlinier.
+Decision Tree Regressor selesai dilatih dalam `0.668609` detik dan menghasilkan MAE `4.033975` µg/m³ dengan R² positif tipis (`0.010723`) pada data validasi tahun 2024. Karena hanya menggunakan satu pohon tunggal dengan batas kedalaman 8 (`141` daun), prediksi bersifat kasar (*step-wise*) dan rentan terhadap *variance* tinggi pada batas partisi, sehingga menjadi tolok ukur objektif bagi metode *ensemble boosting* (`XGBoost`).
 
 ---
 
-### 6.2 Advanced ML Model — Random Forest Regressor (`notebooks/03_model_design_advanced_ml.ipynb`)
+### 6.2 Advanced ML Model — XGBoost Regressor (`notebooks/03_model_design_advanced_ml.ipynb`)
 
-#### 6.2.1 Konsep Ensemble & Pemilihan Random Forest Regressor
+#### 6.2.1 Konsep Gradient Boosting & Pemilihan XGBoost Regressor
 
-Random Forest Regressor adalah model *ensemble learning* berbasis *bagging* (*Bootstrap Aggregating*) yang menggabungkan banyak *Decision Tree* independen. Setiap pohon dilatih pada sampel acak dengan pengembalian (*bootstrap sample*) dari data latih dan memilih subset fitur acak di setiap pemisahan (*split*). Prediksi akhir diperoleh dari rata-rata prediksi seluruh pohon:
+XGBoost (*Extreme Gradient Boosting*) adalah algoritma *ensemble learning* berbasis *gradient boosting* yang membangun banyak pohon keputusan secara **berurutan (sekuensial)**. Setiap pohon baru $f_k(\mathbf{x})$ dilatih untuk memprediksi dan memperbaiki kesalahan (*residual*) dari gabungan pohon-pohon sebelumnya, disertai regularisasi L1/L2 dan *learning rate* ($\eta$):
 
-$$\hat{y}_{\text{RF}}(\mathbf{x}) = \frac{1}{B} \sum_{b=1}^{B} T_b(\mathbf{x})$$
+$$\hat{y}^{(t)}(\mathbf{x}) = \hat{y}^{(t-1)}(\mathbf{x}) + \eta \cdot f_t(\mathbf{x})$$
 
-Model ini dipilih untuk data tabular lingkungan karena mampu memodelkan hubungan nonlinier dan interaksi antarfitur tanpa mengasumsikan linearitas.
+Model ini dipilih sebagai model ML lanjutan karena sangat efektif untuk data tabular lingkungan berdimensi tinggi (55 fitur api, cuaca, dan lag temporal) dan memiliki mekanisme pengendalian *overfitting* bawaan.
 
 #### 6.2.2 Mekanisme Kerja & Kemampuan Menangkap Non-linearitas
 
-Berbeda dengan Linear Regression yang membatasi $\mathcal{H}$ pada bidang datar, setiap pohon keputusan mempartisi ruang fitur secara rekursif menggunakan aturan ambang batas (*threshold*), misalnya kombinasi antara `hotspot_count` tinggi dan `wind_speed` rendah. Dengan menggabungkan banyak pohon, Random Forest dapat merepresentasikan interaksi kompleks antarfitur kebakaran, lag temporal (`t-1` s.d. `t-7`), dan variabel cuaca.
+Berbeda dari satu pohon tunggal pada Decision Tree yang langsung membuat prediksi akhir dari satu partisi, XGBoost menggabungkan ratusan pohon dangkal yang saling melengkapi. Teknik *subsampling* baris (`subsample`) dan fitur (`colsample_bytree`) membantu model mempelajari interaksi kompleks antarfitur kebakaran (`hotspot_count`, `avg_frp`, lag `t-1`..`t-7`) dan meteorologi (`wind_speed`, `temperature_2m`, `relative_humidity_2m`) tanpa mudah *overfit*.
 
 #### 6.2.3 Implementasi, Konfigurasi Awal & Evaluasi Validation Set (2024)
 
-Model dilatih menggunakan `sklearn.ensemble.RandomForestRegressor` pada dataset yang sama (`train_scaled.csv`, `38.890` baris, `55` fitur) dan dievaluasi pada `val_scaled.csv` (`29.280` baris, tahun 2024) dengan konfigurasi awal:
-- `n_estimators=100` (jumlah pohon dalam ensemble)
-- `max_depth=15` (kedalaman maksimum tiap pohon)
-- `min_samples_split=2` (minimum sampel untuk membelah node)
-- `min_samples_leaf=1` (minimum sampel pada daun akhir)
+Model dilatih menggunakan `xgboost.XGBRegressor` pada dataset yang sama (`train.csv`, `38.890` baris, `55` fitur) dan dievaluasi pada `val.csv` (`29.280` baris, tahun 2024) dengan konfigurasi awal:
+- `n_estimators=200` (jumlah pohon sekuensial)
+- `max_depth=6` (kedalaman maksimum tiap pohon)
+- `learning_rate=0.05` (laju pembelajaran / *shrinkage* kontribusi tiap pohon)
+- `subsample=0.8` (fraksi sampel acak per pohon)
+- `colsample_bytree=0.8` (fraksi fitur acak per pohon)
 - `random_state=42`, `n_jobs=-1`
 
-Hasil evaluasi aktual tersimpan di `results/metrics/advanced_metrics.json`:
-- **MAE (Validation):** `3.932756` µg/m³
-- **RMSE (Validation):** `7.598957` µg/m³
-- **R² (Validation):** `0.088990`
-- **Waktu Training:** `21.0649` detik
+Hasil evaluasi aktual tersimpan di `results/metrics/advanced_metrics.json` (model disimpan di `models/advanced_xgboost.joblib`):
+- **MAE (Validation):** `3.804766` µg/m³
+- **RMSE (Validation):** `6.763528` µg/m³
+- **R² (Validation):** `0.278292`
+- **Waktu Training:** `2.431622` detik
 
 ---
 
-### 6.3 Perbandingan Model (Linear Regression vs Random Forest Regressor)
+### 6.3 Perbandingan Model (Decision Tree Regressor vs XGBoost Regressor)
 
 Tabel berikut merangkum hasil evaluasi aktual pada **Validation Set (2024, 29.280 sampel)**:
 
 | Model | Dataset & Fitur | MAE (µg/m³) | RMSE (µg/m³) | R² | Waktu Training (detik) |
 |---|---|---|---|---|---|
-| **Linear Regression (Baseline)** | `train_scaled` → `val_scaled` (55 fitur) | 4.715258 | **7.400104** | **0.136046** | **0.221966** |
-| **Random Forest Regressor (Advanced)** | `train_scaled` → `val_scaled` (55 fitur) | **3.932756** | 7.598957 | 0.088990 | 21.0649 |
+| **Decision Tree Regressor (Baseline)** | `train.csv` → `val.csv` (55 fitur) | 4.033975 | 7.918657 | 0.010723 | **0.668609** |
+| **XGBoost Regressor (Advanced)** | `train.csv` → `val.csv` (55 fitur) | **3.804766** | **6.763528** | **0.278292** | 2.431622 |
 
 #### Analisis Objektif (6 Poin Perbandingan)
 
-1. **Performa Prediksi (MAE vs RMSE & R²):** Random Forest Regressor unggul signifikan pada **MAE** (`3.932756` vs `4.715258` µg/m³, lebih rendah ~16,6%), menunjukkan prediksi yang lebih akurat pada mayoritas kondisi harian. Sebaliknya, Linear Regression unggul tipis pada **RMSE** (`7.400104` vs `7.598957` µg/m³) dan **R²** (`0.136046` vs `0.088990`), karena RMSE memberikan penalti kuadratik lebih besar terhadap error pada beberapa lonjakan ekstrem tahun 2024.
-2. **Bias–Variance Tradeoff & Overfitting:** Random Forest dengan konfigurasi awal (`max_depth=15`, `min_samples_split=2`, `min_samples_leaf=1`) memiliki fleksibilitas tinggi (*variance* lebih besar) sehingga beberapa pohon cenderung *overfit* terhadap pola ekstrem data latih (2022–2023), yang memicu error besar pada kasus ekstrem 2024 dan menaikkan RMSE. Linear Regression memiliki *inductive bias* linier yang lebih kaku (*low variance*) sehingga lebih stabil pada error kuadratik.
-3. **Kemampuan Menangkap Pola Nonlinier:** Keunggulan Random Forest pada MAE membuktikan bahwa partisi nonlinier berbasis *threshold* lebih baik dalam memodelkan distribusi PM2.5 harian yang miring ke kanan (*right-skewed*) dibandingkan garis lurus tunggal.
-4. **Efisiensi Komputasi:** Linear Regression melatih 38.890 sampel hanya dalam `0.221966` detik, sekitar **95 kali lebih cepat** dibandingkan Random Forest (`21.0649` detik).
-5. **Interpretabilitas:** Linear Regression menawarkan interpretabilitas langsung melalui koefisien setiap fitur, sedangkan Random Forest menyediakan *feature importance* berbasis penurunan impuritas untuk mengidentifikasi variabel kebakaran dan cuaca yang paling dominan.
-6. **Implikasi untuk Tahap Optimization [O]:** Hasil ini menunjukkan bahwa Random Forest sangat menjanjikan (MAE jauh lebih rendah) namun masih memerlukan regularisasi dan *hyperparameter tuning* (misalnya membatasi `max_depth`, menaikkan `min_samples_leaf`, dan mengatur `max_features`) pada tahap **Optimization [O]** untuk menekan *variance* dan menurunkan RMSE, sebelum dibandingkan dengan XGBoost/GRU dan dievaluasi pada Test Set (2025).
+1. **Performa Prediksi (MAE, RMSE, R²):** **XGBoost Regressor mengungguli Decision Tree Regressor secara konsisten pada seluruh metrik evaluasi**: MAE turun dari `4.033975` menjadi `3.804766` µg/m³ (~5,7% lebih rendah), RMSE turun signifikan dari `7.918657` menjadi `6.763528` µg/m³ (~14,6% lebih rendah), dan R² melonjak dari `0.010723` menjadi `0.278292`.
+2. **Bias–Variance Tradeoff & Generalisasi:** Decision Tree tunggal (`max_depth=8`) memiliki *variance* partisi yang tinggi sehingga menghasilkan prediksi kasar pada data tahun 2024 yang belum pernah dilihat. Sebaliknya, XGBoost memadukan 200 pohon dangkal (`max_depth=6`) dengan `learning_rate=0.05`, `subsample=0.8`, dan `colsample_bytree=0.8`, yang secara efektif menekan *variance* sekaligus mengurangi *bias* melalui perbaikan residual berulang.
+3. **Kemampuan Menangkap Pola Nonlinier & Interaksi Fitur:** Penurunan RMSE yang besar (`7.92` → `6.76` µg/m³) menunjukkan bahwa pembelajaran residual bertahap pada XGBoost jauh lebih mampu menangkap interaksi nonlinier antara intensitas kebakaran, lag temporal, dan kondisi angin pada episode PM2.5 tinggi.
+4. **Efisiensi Komputasi:** Decision Tree selesai dalam `0.668609` detik, sedangkan XGBoost hanya membutuhkan `2.431622` detik untuk melatih 200 pohon pada `38.890` baris × `55` fitur—sangat efisien untuk eksperimen lanjutan.
+5. **Interpretabilitas:** Decision Tree unggul dalam transparansi aturan tunggal (`141` daun), sementara XGBoost tetap dapat dianalisis menggunakan *feature importance* (*gain*/*weight*) untuk melihat fitur paling berkontribusi.
+6. **Implikasi untuk Tahap Optimization [O]:** Hasil ini memvalidasi secara empiris keunggulan *gradient boosting* dibandingkan pohon tunggal. Pada tahap **Optimization [O]** berikutnya, XGBoost menjadi kandidat kuat untuk *hyperparameter tuning* lebih lanjut (misal `reg_alpha`, `reg_lambda`, `min_child_weight`, `n_estimators`) serta dibandingkan dengan model Deep Learning (**GRU**) sebelum evaluasi final pada Test Set (2025).
 
 ---
 
@@ -434,9 +439,11 @@ wildfire-pm25-prediction/
 │   │   └── california_cams_era5_real.csv
 │   └── processed/
 │       ├── train.csv, val.csv, test.csv
-│       ├── train_scaled.csv, val_scaled.csv, test_scaled.csv
 │       ├── tabular_scaler.joblib
 │       └── feature_names.json
+├── models/
+│   ├── baseline_decision_tree.joblib
+│   └── advanced_xgboost.joblib
 ├── notebooks/
 │   ├── 01_learning_problem_and_data_preparation.ipynb
 │   ├── 03_model_design_baseline_ml.ipynb

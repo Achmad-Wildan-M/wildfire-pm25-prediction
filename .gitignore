@@ -44,6 +44,7 @@ data/processed/*
 # Models (weights and checkpoints)
 models/*
 !models/.gitkeep
+!models/*.joblib
 
 # Results & Logs
 results/figures/*
