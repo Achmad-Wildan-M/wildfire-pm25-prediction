@@ -1,0 +1,75 @@
+{
+  "model": "XGBRegressor (tuned)",
+  "search": {
+    "method": "RandomizedSearchCV",
+    "n_iter": 40,
+    "cv": "TimeSeriesGroupSplit(4, expanding window)",
+    "scoring": "neg_mean_absolute_error",
+    "space": {
+      "n_estimators": "randint(100, 600)",
+      "learning_rate": "loguniform(0.01, 0.2)",
+      "max_depth": "randint(3, 9)",
+      "min_child_weight": "randint(1, 20)",
+      "gamma": "uniform(0, 5)",
+      "subsample": "uniform(0.5, 0.5)",
+      "colsample_bytree": "uniform(0.5, 0.5)",
+      "reg_lambda": "loguniform(0.1, 50)",
+      "reg_alpha": "loguniform(0.001, 10)"
+    },
+    "search_time_s": 278.978312253952,
+    "refit_time_s": 4.838092565536499
+  },
+  "best_params": {
+    "colsample_bytree": 0.6612753821193003,
+    "gamma": 4.243348974623372,
+    "learning_rate": 0.015057346699094644,
+    "max_depth": 8,
+    "min_child_weight": 16,
+    "n_estimators": 138,
+    "reg_alpha": 0.014940577239079744,
+    "reg_lambda": 15.29119692434806,
+    "subsample": 0.9050566973395904
+  },
+  "cv_before": {
+    "MAE": 4.617637652216702,
+    "RMSE": 8.183764318693985,
+    "R2": -0.6386072817255919
+  },
+  "cv_after": {
+    "MAE": 4.353549386660258,
+    "RMSE": 7.0956087841118745,
+    "R2": -0.0887299684955501
+  },
+  "validation_before": {
+    "MAE": 3.7863481708118165,
+    "RMSE": 6.730963041818759,
+    "R2": 0.28522477809459945
+  },
+  "validation_after": {
+    "MAE": 3.6708377989035488,
+    "RMSE": 6.292023648598191,
+    "R2": 0.3754089315085817
+  },
+  "train_before": {
+    "MAE": 2.97314741510826,
+    "RMSE": 4.666588481358307,
+    "R2": 0.7650342046481098
+  },
+  "train_after": {
+    "MAE": 3.4454956148289324,
+    "RMSE": 6.1122933595010345,
+    "R2": 0.596898869651648
+  },
+  "gaps": {
+    "Sebelum tuning": {
+      "gap train-CV (MAE)": 1.6445,
+      "gap CV-val (MAE)": 0.8313,
+      "gap train-val (MAE)": 0.8132
+    },
+    "Sesudah tuning": {
+      "gap train-CV (MAE)": 0.9081,
+      "gap CV-val (MAE)": 0.6827,
+      "gap train-val (MAE)": 0.2253
+    }
+  }
+}
