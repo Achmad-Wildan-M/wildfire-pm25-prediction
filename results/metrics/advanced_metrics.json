@@ -1,0 +1,28 @@
+{
+  "model": "XGBRegressor",
+  "params": {
+    "n_estimators": 200,
+    "max_depth": 6,
+    "learning_rate": 0.05,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "objective": "reg:squarederror",
+    "tree_method": "hist",
+    "random_state": 42,
+    "n_jobs": -1
+  },
+  "n_features": 55,
+  "train_time_s": 4.1443681716918945,
+  "train": {
+    "MAE": 2.97314741510826,
+    "RMSE": 4.666588481358307,
+    "R2": 0.7650342046481098
+  },
+  "validation": {
+    "MAE": 3.7863481708118165,
+    "RMSE": 6.730963041818759,
+    "R2": 0.28522477809459945
+  },
+  "n_train": 38890,
+  "n_val": 29280
+}
