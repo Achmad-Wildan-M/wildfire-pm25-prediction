@@ -375,6 +375,35 @@ Hasil evaluasi tersimpan di `results/metrics/baseline_metrics.json` (model disim
 
 Decision Tree Regressor selesai dilatih dalam `0.668609` detik dan menghasilkan MAE `4.033975` µg/m³ dengan R² positif tipis (`0.010723`) pada data validasi tahun 2024. Karena hanya menggunakan satu pohon tunggal dengan batas kedalaman 8 (`141` daun), prediksi bersifat kasar (*step-wise*) dan rentan terhadap *variance* tinggi pada batas partisi, sehingga menjadi tolok ukur objektif bagi metode *ensemble boosting* (`XGBoost`).
 
+#### 6.1.6 Tuning Hyperparameter Baseline — Random Search + Cross-Validation (`notebooks/04_tuning_baseline_ml.ipynb`)
+
+Tuning baseline dilakukan pada `notebooks/04_tuning_baseline_ml.ipynb`. Berbeda dari evaluasi *model design*, tuning **hanya memakai `train.csv`** melalui *cross-validation*, sedangkan `val.csv` (2024) dipakai untuk mengukur skor **sebelum vs sesudah tuning** dan `test.csv` (2025) **tidak dimuat**.
+
+Karena baris `train.csv` tersusun per grid (seluruh deret waktu satu lokasi, lalu lokasi berikutnya), CV tidak boleh memakai `KFold` acak atau `TimeSeriesSplit` baris-per-baris. Notebook memakai **`TimeSeriesGroupSplit`**: timestamp unik diurutkan, dibagi menjadi 4 fold *expanding window*, dan seluruh 10 grid pada timestamp yang sama dimasukkan ke fold yang sama. Dengan demikian tidak ada kebocoran spasial-temporal dan setiap fold tetap kronologis.
+
+Ruang pencarian **Random Search** (2.800 kombinasi teoretis, 40 kandidat acak, 4-fold CV, metrik `neg_mean_absolute_error`):
+
+| Hyperparameter | Nilai yang dicari |
+|---|---|
+| `max_depth` | `6, 8, 10, 12, 16, 20, None` |
+| `min_samples_split` | `2, 5, 10, 20, 50` |
+| `min_samples_leaf` | `1, 2, 5, 10, 20` |
+| `max_features` | `None, 0.5, 0.8, 'sqrt'` |
+| `ccp_alpha` | `0.0, 1e-6, 1e-5, 1e-4` |
+
+**Best parameters:** `max_depth=10`, `min_samples_split=5`, `min_samples_leaf=10`, `max_features=0.5`, `ccp_alpha=1e-6` (pohon depth `10`, `369` daun). Random Search memerlukan `20.16` detik untuk 160 fit CV, sedangkan refit pada seluruh training set memerlukan `0.58` detik.
+
+| Skenario | MAE (µg/m³) | RMSE (µg/m³) | R² |
+|---|---|---|---|
+| Sebelum tuning — CV (4-fold) | 5.263971 | 11.759112 | -3.687579 |
+| Sesudah tuning — CV (4-fold) | **4.965025** | **9.297660** | **-1.254141** |
+| Sebelum tuning — Validation 2024 | 4.033975 | 7.918657 | 0.010723 |
+| Sesudah tuning — Validation 2024 | **4.013312** | **7.360747** | **0.145211** |
+
+Tuning memperbaiki seluruh metrik validation: MAE turun `0.51%`, RMSE turun `7.05%`, dan R² naik `+0.134` poin. Jarak *train–CV* menyempit dari `1.617` menjadi `1.285` dan jarak *CV–validation* dari `1.230` menjadi `0.952`, sehingga model hasil tuning tidak hanya lebih akurat tetapi juga lebih stabil. Beberapa fold CV memiliki R² negatif karena berisi episode PM2.5 ekstrem yang tidak terwakili pada jendela training sebelumnya; model hasil tuning memperkecil masalah tersebut (rata-rata R² CV `-3.6876` → `-1.2540`).
+
+Artefak tuning: model `models/baseline_decision_tree_tuned.joblib`, metrik `results/metrics/baseline_tuning_metrics.json`, dan visualisasi `results/figures/baseline_tuning_comparison.png`. Baseline awal tetap disimpan terpisah sebagai jejak eksperimen.
+
 ---
 
 ### 6.2 Advanced ML Model — XGBoost Regressor (`notebooks/03_model_design_advanced_ml.ipynb`)
@@ -418,6 +447,8 @@ Tabel berikut merangkum hasil evaluasi aktual pada **Validation Set (2024, 29.28
 | **Decision Tree Regressor (Baseline)** | `train.csv` → `val.csv` (55 fitur) | 4.033975 | 7.918657 | 0.010723 | **0.668609** |
 | **XGBoost Regressor (Advanced)** | `train.csv` → `val.csv` (55 fitur) | **3.804766** | **6.763528** | **0.278292** | 2.431622 |
 
+> **Catatan tuning baseline:** Setelah tuning pada Bab 6.1.6, Decision Tree mencapai MAE `4.013312`, RMSE `7.360747`, dan R² `0.145211`. XGBoost konfigurasi awal tetap unggul pada ketiga metrik (MAE `3.804766`, RMSE `6.763528`, R² `0.278292`), sehingga perbandingan *model design* di atas tetap menggunakan konfigurasi awal yang setara (belum tuning).
+
 #### Analisis Objektif (6 Poin Perbandingan)
 
 1. **Performa Prediksi (MAE, RMSE, R²):** **XGBoost Regressor mengungguli Decision Tree Regressor secara konsisten pada seluruh metrik evaluasi**: MAE turun dari `4.033975` menjadi `3.804766` µg/m³ (~5,7% lebih rendah), RMSE turun signifikan dari `7.918657` menjadi `6.763528` µg/m³ (~14,6% lebih rendah), dan R² melonjak dari `0.010723` menjadi `0.278292`.
@@ -443,19 +474,23 @@ wildfire-pm25-prediction/
 │       └── feature_names.json
 ├── models/
 │   ├── baseline_decision_tree.joblib
+│   ├── baseline_decision_tree_tuned.joblib
 │   └── advanced_xgboost.joblib
 ├── notebooks/
 │   ├── 01_learning_problem_and_data_preparation.ipynb
 │   ├── 03_model_design_baseline_ml.ipynb
-│   └── 03_model_design_advanced_ml.ipynb
+│   ├── 03_model_design_advanced_ml.ipynb
+│   └── 04_tuning_baseline_ml.ipynb
 ├── results/
 │   ├── figures/
 │   │   ├── pm25_distribution_aqi.png
 │   │   ├── firms_frp_vs_pm25.png
 │   │   ├── meteorological_correlation_heatmap.png
-│   │   └── california_spatiotemporal_wildfire_pm25.png
+│   │   ├── california_spatiotemporal_wildfire_pm25.png
+│   │   └── baseline_tuning_comparison.png
 │   └── metrics/
 │       ├── baseline_metrics.json
+│       ├── baseline_tuning_metrics.json
 │       └── advanced_metrics.json
 ├── src/
 │   └── download_real_data.py
