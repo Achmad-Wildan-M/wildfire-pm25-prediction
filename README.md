@@ -383,7 +383,7 @@ Ruang pencarian **Random Search** (2.800 kombinasi teoretis, 40 kandidat acak, 4
 | `max_features` | `None, 0.5, 0.8, 'sqrt'` |
 | `ccp_alpha` | `0.0, 1e-6, 1e-5, 1e-4` |
 
-**Best parameters:** `max_depth=10`, `min_samples_split=5`, `min_samples_leaf=10`, `max_features=0.5`, `ccp_alpha=1e-6` (pohon depth `10`, `369` daun). Random Search memerlukan `20.16` detik untuk 160 fit CV, sedangkan refit pada seluruh training set memerlukan `0.58` detik.
+**Best parameters:** `max_depth=10`, `min_samples_split=5`, `min_samples_leaf=10`, `max_features=0.5`, `ccp_alpha=1e-6` (pohon depth `10`, `369` daun). Random Search memerlukan `23.33` detik untuk 160 fit CV, sedangkan refit pada seluruh training set memerlukan `0.602` detik.
 
 | Skenario | MAE (µg/m³) | RMSE (µg/m³) | R² |
 |---|---|---|---|
