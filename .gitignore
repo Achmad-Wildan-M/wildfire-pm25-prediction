@@ -45,6 +45,8 @@ data/processed/*
 models/*
 !models/.gitkeep
 !models/*.joblib
+!models/*.pt
+!models/*.json
 
 # Results & Logs
 results/figures/*
@@ -63,7 +65,7 @@ results/metrics/*
 .DS_Store
 Thumbs.db
 
-# Local study & presentation guides (never commit/push)
+# File lokal (jangan di-push)
 PANDUAN_PRESENTASI_MINGGU_11_12.md
 temp_*.txt
 extracted_*.txt
