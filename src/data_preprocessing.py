@@ -13,9 +13,9 @@ from sklearn.preprocessing import StandardScaler
 
 
 def load_raw_data(raw_dir="data/raw"):
-    """Loads raw FIRMS and CAMS datasets."""
-    firms_path = os.path.join(raw_dir, "california_firms_hotspots_2018_2023.csv")
-    cams_path = os.path.join(raw_dir, "california_cams_eac4_2018_2023.csv")
+    """Loads raw FIRMS (MODIS) and Open-Meteo CAMS + ERA5 datasets."""
+    firms_path = os.path.join(raw_dir, "california_firms_hotspots_real.csv")
+    cams_path = os.path.join(raw_dir, "california_cams_era5_real.csv")
 
     print(f"Loading raw FIRMS data from: {firms_path}")
     df_firms = pd.read_csv(firms_path)
@@ -80,7 +80,7 @@ def clean_raw_data(df_firms, df_cams):
 
 def spatiotemporal_integration(df_firms, df_cams):
     """
-    Integrates point-based FIRMS hotspots into the continuous 3-hour CAMS EAC4 grid:
+    Integrates point-based FIRMS hotspots into the continuous 3-hour CAMS/ERA5 grid:
     1. Spatial matching: Map each hotspot to the closest CAMS grid cell.
     2. Temporal matching: Round/bucket detection timestamp into 3-hour intervals.
     3. Aggregate: Compute hotspot_count and avg_frp per (timestamp, grid).
@@ -146,10 +146,7 @@ def feature_engineering(df):
     # 1. Temporal features
     df["year"] = df["timestamp"].dt.year
     df["month"] = df["timestamp"].dt.month
-    df["day"] = df["timestamp"].dt.day
     df["hour"] = df["timestamp"].dt.hour
-    df["dayofweek"] = df["timestamp"].dt.dayofweek
-    df["dayofyear"] = df["timestamp"].dt.dayofyear
 
     # Cyclical encodings
     df["hour_sin"] = np.sin(2 * np.pi * df["hour"] / 24.0).round(4)
@@ -228,121 +225,78 @@ def prepare_gru_sequences(df, feature_cols, target_col="pm25", window_size=8):
 
 def chronological_split_and_scale(df, tabular_feature_cols, gru_feature_cols, output_dir="data/processed"):
     """
-    Chronological splitting:
-    - Train: 2018 - 2021
-    - Validation: 2022
-    - Test: 2023
-    
-    Fits scaler strictly on Train split to prevent data leakage.
-    Saves processed tabular datasets, GRU sequences, scaler, and metadata.
+    Chronological splitting (bukan random split):
+    - Train: 2022-09 sampai 2023-12
+    - Validation: 2024
+    - Test: 2025
+
+    StandardScaler di-fit hanya pada data Train supaya tidak ada data leakage.
     """
-    print("\n--- 5. Chronological Splitting & Scaling ---")
+    print("\n--- 4. Chronological Splitting & Scaling ---")
     os.makedirs(output_dir, exist_ok=True)
 
-    # 1. Tabular split
-    train_df = df[df["year"] <= 2021].copy().reset_index(drop=True)
-    val_df = df[df["year"] == 2022].copy().reset_index(drop=True)
-    test_df = df[df["year"] == 2023].copy().reset_index(drop=True)
+    train_df = df[df["year"] <= 2023].copy().reset_index(drop=True)
+    val_df = df[df["year"] == 2024].copy().reset_index(drop=True)
+    test_df = df[df["year"] == 2025].copy().reset_index(drop=True)
 
-    print(f"Train split (2018-2021): {len(train_df):,} samples ({len(train_df)/len(df)*100:.1f}%)")
-    print(f"Val split (2022):       {len(val_df):,} samples ({len(val_df)/len(df)*100:.1f}%)")
-    print(f"Test split (2023):      {len(test_df):,} samples ({len(test_df)/len(df)*100:.1f}%)")
+    print(f"Train split (2022-09..2023): {len(train_df):,} samples ({len(train_df)/len(df)*100:.2f}%)")
+    print(f"Val split (2024):            {len(val_df):,} samples ({len(val_df)/len(df)*100:.2f}%)")
+    print(f"Test split (2025):           {len(test_df):,} samples ({len(test_df)/len(df)*100:.2f}%)")
 
-    # Fit Scaler strictly on Train tabular features
-    tabular_scaler = StandardScaler()
-    tabular_scaler.fit(train_df[tabular_feature_cols])
+    train_df.to_csv(os.path.join(output_dir, "train.csv"), index=False)
+    val_df.to_csv(os.path.join(output_dir, "val.csv"), index=False)
+    test_df.to_csv(os.path.join(output_dir, "test.csv"), index=False)
 
-    # Save tabular datasets
-    train_path = os.path.join(output_dir, "train.csv")
-    val_path = os.path.join(output_dir, "val.csv")
-    test_path = os.path.join(output_dir, "test.csv")
-
-    train_df.to_csv(train_path, index=False)
-    val_df.to_csv(val_path, index=False)
-    test_df.to_csv(test_path, index=False)
-    print(f"Saved tabular datasets to: {train_path}, {val_path}, {test_path}")
-
-    # 2. Scaled Tabular Feature Matrices for models
-    X_train_tab = tabular_scaler.transform(train_df[tabular_feature_cols])
-    X_val_tab = tabular_scaler.transform(val_df[tabular_feature_cols])
-    X_test_tab = tabular_scaler.transform(test_df[tabular_feature_cols])
-    y_train = train_df["pm25"].values
-    y_val = val_df["pm25"].values
-    y_test = test_df["pm25"].values
-
-    # 3. GRU Sequences preparation
-    # Scale GRU sequential features using a scaler fit strictly on train sequences
-    gru_scaler = StandardScaler()
-    gru_scaler.fit(train_df[gru_feature_cols])
-
-    df_gru_scaled = df.copy()
-    df_gru_scaled[gru_feature_cols] = gru_scaler.transform(df[gru_feature_cols])
-
-    X_seqs, y_seqs, meta_seqs = prepare_gru_sequences(df_gru_scaled, gru_feature_cols, "pm25", window_size=8)
-
-    meta_df = pd.DataFrame(meta_seqs)
-    train_mask = (meta_df["year"] <= 2021).values
-    val_mask = (meta_df["year"] == 2022).values
-    test_mask = (meta_df["year"] == 2023).values
-
-    X_train_gru, y_train_gru = X_seqs[train_mask], y_seqs[train_mask]
-    X_val_gru, y_val_gru = X_seqs[val_mask], y_seqs[val_mask]
-    X_test_gru, y_test_gru = X_seqs[test_mask], y_seqs[test_mask]
-
-    print(f"GRU Train shape: X={X_train_gru.shape}, y={y_train_gru.shape}")
-    print(f"GRU Val shape:   X={X_val_gru.shape}, y={y_val_gru.shape}")
-    print(f"GRU Test shape:  X={X_test_gru.shape}, y={y_test_gru.shape}")
-
-    # Save GRU npz datasets
-    np.savez_compressed(os.path.join(output_dir, "gru_train.npz"), X=X_train_gru, y=y_train_gru)
-    np.savez_compressed(os.path.join(output_dir, "gru_val.npz"), X=X_val_gru, y=y_val_gru)
-    np.savez_compressed(os.path.join(output_dir, "gru_test.npz"), X=X_test_gru, y=y_test_gru)
-
-    # Save Scalers
+    # Scaler tabular dan scaler GRU, keduanya di-fit hanya pada data train
+    tabular_scaler = StandardScaler().fit(train_df[tabular_feature_cols])
+    gru_scaler = StandardScaler().fit(train_df[gru_feature_cols].astype(float))
     joblib.dump(tabular_scaler, os.path.join(output_dir, "tabular_scaler.joblib"))
     joblib.dump(gru_scaler, os.path.join(output_dir, "gru_scaler.joblib"))
 
-    # Save feature names & metadata JSON
     metadata = {
-        "project": "Wildfire PM2.5 Prediction",
+        "project": "Wildfire PM2.5 Prediction (Real Data)",
+        "data_sources": [
+            "NASA FIRMS MODIS (2022-09 to 2025-12, California)",
+            "Open-Meteo CAMS Air Quality & ERA5 Historical Weather (2022-09 to 2025-12, 10 CA grid points)",
+        ],
         "target_variable": "pm25",
         "target_unit": "ug/m3",
         "temporal_resolution": "3-hour",
-        "spatial_resolution": "0.75 degree CAMS EAC4 grid",
+        "spatial_resolution": "10 representative California grid points",
         "region": "California",
         "time_coverage": {
             "full_range": f"{df['timestamp'].min()} to {df['timestamp'].max()}",
-            "train_years": "2018-2021",
-            "val_year": "2022",
-            "test_year": "2023"
+            "train_years": "2022-09-01 to 2023-12-31",
+            "val_year": "2024",
+            "test_year": "2025",
         },
         "sample_counts": {
             "total_tabular": len(df),
             "train_tabular": len(train_df),
             "val_tabular": len(val_df),
             "test_tabular": len(test_df),
-            "train_gru": int(len(X_train_gru)),
-            "val_gru": int(len(X_val_gru)),
-            "test_gru": int(len(X_test_gru))
         },
+        "num_features": len(tabular_feature_cols),
         "tabular_feature_names": tabular_feature_cols,
         "gru_feature_names": gru_feature_cols,
         "gru_window_size": 8,
+        "planned_models": {
+            "baseline": "Decision Tree Regressor",
+            "advanced": "XGBoost Regressor",
+            "deep_learning": "GRU",
+        },
         "target_leakage_prevention": "PM2.5 lag features were strictly excluded; models receive fire activity & weather inputs only.",
-        "scaling_protocol": "Fit strictly on Train set (2018-2021), applied to Val and Test"
+        "scaling_protocol": "StandardScaler fit strictly on Train set (2022-09 to 2023-12); GRU sequences are built in the deep learning notebooks.",
     }
-
-    metadata_path = os.path.join(output_dir, "feature_names.json")
-    with open(metadata_path, "w") as f:
+    with open(os.path.join(output_dir, "feature_names.json"), "w", encoding="utf-8") as f:
         json.dump(metadata, f, indent=2)
-
-    print(f"Metadata saved to: {metadata_path}")
+    print(f"Metadata saved to: {os.path.join(output_dir, 'feature_names.json')}")
     return metadata
 
 
-def run_pipeline():
+def run_pipeline(raw_dir="data/raw", output_dir="data/processed"):
     """Runs complete end-to-end data preparation."""
-    df_firms, df_cams = load_raw_data()
+    df_firms, df_cams = load_raw_data(raw_dir)
     df_firms, df_cams = clean_raw_data(df_firms, df_cams)
     df_merged = spatiotemporal_integration(df_firms, df_cams)
     df_features = feature_engineering(df_merged)
@@ -367,7 +321,7 @@ def run_pipeline():
     print(f"\nTabular feature count: {len(tabular_feature_cols)}")
     print(f"GRU sequential feature count: {len(gru_feature_cols)}")
 
-    metadata = chronological_split_and_scale(df_features, tabular_feature_cols, gru_feature_cols)
+    metadata = chronological_split_and_scale(df_features, tabular_feature_cols, gru_feature_cols, output_dir)
     print("\n--- Preprocessing Pipeline Completed Successfully! ---")
     return metadata
 
