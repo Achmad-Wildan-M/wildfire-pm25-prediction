@@ -15,10 +15,11 @@
 **NIM:** 244311045  
 **Program Studi:** Teknologi Rekayasa Perangkat Lunak  
 **Mata Kuliah:** Data Science  
-**Dosen Pengampu:** Gus Nanang Syaifuddiin, S.Kom., M.Kom.,
+**Dosen Pengampu:** Gus Nanang Syaifuddiin, S.Kom., M.Kom.  
 **Tahun Akademik:** Semester 5 (Ganjil 2026/2027)  
-**Link GitHub Repository:** https://github.com/Achmad-Wildan-M/wildfire-pm25-prediction
-**Link Video Pembahasan:** [Masukkan URL video jika sudah tersedia]  
+**Link GitHub Repository:** https://github.com/Achmad-Wildan-M/wildfire-pm25-prediction  
+**Link Aplikasi Demo (Streamlit):** [Isi setelah aplikasi di-deploy, lihat Bab 10.4]  
+**Link Video Pembahasan:** [Isi setelah video diunggah]  
 **SDG yang Dipilih:** SDG 3 – Kehidupan Sehat dan Sejahtera (Good Health and Well-Being)  
 **Target SDG yang Relevan:** Target 3.9 – Mengurangi secara signifikan jumlah kematian dan penyakit akibat bahan kimia berbahaya serta pencemaran udara, air, dan tanah.
 
@@ -26,35 +27,38 @@
 
 ## 0. KERANGKA ML LIFECYCLE (L-M-O-P)
 
-Laporan ini mengikuti empat tahap ML Lifecycle, yaitu Learning Problem (L), Model Design (M), Optimization (O), dan Predict & Evaluate (P).
+Laporan ini disusun mengikuti **ML Lifecycle** yang terdiri dari empat tahap berulang (iteratif):
 
-| Tahap | Fokus pada proyek |
-|---|---|
-| **Learning Problem [L]** | Merumuskan prediksi konsentrasi PM2.5 sebagai permasalahan regresi serta mengumpulkan dan menyiapkan data kebakaran hutan dan meteorologi. |
-| **Model Design [M]** | Merancang model baseline (**Decision Tree Regressor**), model Machine Learning lanjutan (**XGBoost Regressor**), dan rencana model Deep Learning (**Gated Recurrent Unit / GRU**). |
-| **Optimization [O]** | Melatih model, menentukan loss function, melakukan tuning hyperparameter, dan mengendalikan overfitting. |
-| **Predict & Evaluate [P]** | Mengevaluasi prediksi menggunakan MAE, RMSE, dan R² serta membandingkan performa antarmodel. |
+| Tahap | Singkatan | Inti Pertanyaan | Bagian Laporan | Isi pada proyek ini |
+|-------|-----------|-----------------|----------------|---------------------|
+| **Learning Problem** | **L** | Apa target, objective, dan datanya? | Bab 2, 3, 4, 5 | Prediksi PM2.5 (regresi) dari aktivitas kebakaran dan cuaca; data FIRMS + CAMS/ERA5 California 2022–2025 |
+| **Model Design** | **M** | Model family/arsitektur apa, hypothesis space, dan inductive bias/asumsi apa? | Bab 6 (6.x.1 – 6.x.3) | Decision Tree (baseline), XGBoost (advanced), GRU (deep learning) |
+| **Optimization** | **O** | Bagaimana model dilatih: loss, optimizer, tuning, regularisasi, konvergensi? | Bab 6 (6.x.4 – 6.x.6) | Random Search + CV kronologis, 6 eksperimen GRU, early stopping |
+| **Predict & Evaluate** | **P** | Seberapa baik prediksi model berdasarkan metrik evaluasi? | Bab 7 | MAE, RMSE, R² di test 2025, error analysis, satu iterasi lifecycle |
 
-Alur proyek:
+```
+   L (Learning Problem) ──► M (Model Design) ──► O (Optimization) ──► P (Predict & Evaluate)
+          ▲                                                                   │
+          └─────────────── iterasi / perbaikan berdasarkan hasil evaluasi ────┘
+```
 
-`Learning Problem [L] → Model Design [M] → Optimization [O] → Predict & Evaluate [P]`
-
-Hasil evaluasi akan digunakan untuk menentukan perbaikan pada tahap sebelumnya, misalnya memperbaiki fitur, preprocessing, arsitektur, atau hyperparameter.
+**Catatan:** Setiap bagian diberi label **[L]**, **[M]**, **[O]**, atau **[P]**. Hasil tahap **P** mendorong perbaikan pada **L/M/O** (Bab 7.5).
 
 ---
 
 ## 1. LEARNING OUTCOMES
 
-Melalui proyek ini, mahasiswa diharapkan mampu:
+Pada proyek ini, mahasiswa diharapkan dapat:
 
-1. **[L]** Mengidentifikasi permasalahan pencemaran udara akibat kebakaran hutan dan menghubungkannya dengan SDG 3 Target 3.9.
-2. **[L]** Merumuskan prediksi konsentrasi PM2.5 sebagai permasalahan regresi.
-3. **[L]** Mengumpulkan, mengeksplorasi, dan mengintegrasikan data aktivitas kebakaran hutan serta data atmosfer.
-4. **[L]** Melakukan preprocessing dan feature engineering pada data yang memiliki dimensi waktu dan lokasi.
-5. **[M]** Merancang tiga model, yaitu Decision Tree Regressor, XGBoost Regressor, dan GRU.
-6. **[O]** Melatih serta mengoptimasi model menggunakan konfigurasi dan hyperparameter yang sesuai.
-7. **[P]** Mengevaluasi dan membandingkan performa model menggunakan MAE, RMSE, dan R².
-8. Mendokumentasikan proses eksperimen dan mengunggah kode proyek ke GitHub.
+1. **[L]** Mengidentifikasi masalah nyata dari ide sendiri yang selaras dengan SDGs ([Agenda 2030](https://sdgs.un.org/2030agenda)), yaitu pencemaran udara akibat kebakaran hutan (SDG 3 Target 3.9), lalu merumuskan problem statement (target, objective, data).
+2. **[L]** Melakukan analisis dan eksplorasi data (EDA) pada data kebakaran dan atmosfer (Bab 4.4).
+3. **[L]** Melakukan data preparation yang sesuai dengan data deret waktu per lokasi (Bab 5).
+4. **[M]** Merancang tiga model dengan justifikasi hypothesis space dan inductive bias: Decision Tree (baseline), XGBoost (advanced), dan GRU (deep learning).
+5. **[O]** Mengoptimasi model secara sistematis: Random Search dengan cross-validation kronologis, eksperimen learning rate/batch size/dropout, dan early stopping.
+6. **[P]** Menggunakan metrik regresi yang relevan (MAE, RMSE, R²) dan menganalisis hasilnya, termasuk error analysis.
+7. Melaporkan hasil eksperimen secara ilmiah dan sistematis (laporan ini).
+8. Mengunggah seluruh kode proyek ke GitHub.
+9. Menerapkan prinsip software engineering: struktur folder, modul `src/`, aplikasi demo `app/`, dan notebook yang dapat dijalankan ulang.
 
 ---
 
@@ -62,32 +66,40 @@ Melalui proyek ini, mahasiswa diharapkan mampu:
 
 ### 2.1 Latar Belakang
 
-Kebakaran hutan merupakan salah satu faktor lingkungan yang dapat menyebabkan penurunan kualitas udara. Proses pembakaran vegetasi menghasilkan asap dan berbagai polutan, termasuk partikulat halus atau Particulate Matter 2.5 (PM2.5). Partikel PM2.5 memiliki ukuran sangat kecil sehingga dapat masuk ke saluran pernapasan dan menimbulkan dampak buruk bagi kesehatan manusia.
+Kebakaran hutan merupakan salah satu faktor lingkungan yang dapat menyebabkan penurunan kualitas udara. Proses pembakaran vegetasi menghasilkan asap dan berbagai polutan, termasuk partikulat halus atau Particulate Matter 2.5 (PM2.5). Partikel PM2.5 berukuran sangat kecil sehingga dapat masuk ke saluran pernapasan dan menimbulkan dampak buruk bagi kesehatan manusia (Reid et al., 2016; WHO, 2021).
 
-Konsentrasi PM2.5 di wilayah terdampak kebakaran dapat berubah berdasarkan aktivitas kebakaran dan kondisi atmosfer. Aktivitas kebakaran dapat direpresentasikan melalui informasi titik panas (hotspot) dan Fire Radiative Power (FRP). Sementara itu, kondisi meteorologi seperti suhu, kelembapan, dan angin dapat memengaruhi penyebaran serta konsentrasi polutan di atmosfer.
+Konsentrasi PM2.5 di wilayah terdampak kebakaran berubah mengikuti aktivitas kebakaran dan kondisi atmosfer. Aktivitas kebakaran dapat direpresentasikan melalui titik panas (hotspot) dan Fire Radiative Power (FRP) dari satelit MODIS (Giglio et al., 2016). Kondisi meteorologi seperti suhu, kelembapan, dan angin memengaruhi penyebaran serta konsentrasi polutan di atmosfer.
 
-Perkembangan teknologi penginderaan jauh dan layanan data atmosfer memungkinkan pengumpulan informasi kebakaran serta kualitas udara dalam cakupan wilayah dan periode yang luas. Data tersebut dapat dimanfaatkan sebagai masukan untuk membangun model Machine Learning yang mempelajari hubungan antara aktivitas kebakaran, kondisi meteorologi, dan konsentrasi PM2.5.
+Perkembangan penginderaan jauh dan layanan data atmosfer memungkinkan pengumpulan informasi kebakaran serta kualitas udara dalam cakupan wilayah dan periode yang luas. Data kebakaran diperoleh dari NASA Fire Information for Resource Management System (FIRMS), sedangkan data PM2.5 dan variabel cuaca diperoleh dari Open-Meteo yang menyajikan keluaran CAMS Air Quality (reanalysis atmosfer Copernicus, lihat Inness et al., 2019) dan ERA5 (Hersbach et al., 2020).
 
-Berdasarkan permasalahan tersebut, proyek ini bertujuan mengembangkan model Machine Learning untuk memprediksi konsentrasi PM2.5 pada wilayah terdampak kebakaran hutan. Data aktivitas kebakaran direncanakan diperoleh dari NASA Fire Information for Resource Management System (FIRMS), sedangkan data PM2.5 dan variabel atmosfer diperoleh dari Copernicus Atmosphere Monitoring Service (CAMS) Global Reanalysis EAC4.
+Proyek ini membandingkan tiga pendekatan: Decision Tree Regressor (Breiman et al., 1984) sebagai baseline, XGBoost Regressor (Chen & Guestrin, 2016) sebagai model Machine Learning lanjutan, dan Gated Recurrent Unit (Cho et al., 2014) sebagai model Deep Learning yang memanfaatkan urutan waktu. Tujuannya mengetahui kemampuan masing-masing model memprediksi PM2.5 di wilayah California, dan apakah informasi aktivitas kebakaran benar-benar membantu prediksi.
 
-Proyek ini juga akan membandingkan tiga pendekatan, yaitu Decision Tree Regressor sebagai model baseline, XGBoost Regressor sebagai model Machine Learning lanjutan, dan Gated Recurrent Unit (GRU) sebagai model Deep Learning yang memanfaatkan urutan waktu. Perbandingan dilakukan untuk mengetahui kemampuan masing-masing model dalam memprediksi konsentrasi PM2.5.
+**Referensi:**
+- Breiman, L., Friedman, J., Olshen, R., & Stone, C. (1984). *Classification and Regression Trees*. Wadsworth.
+- Chen, T., & Guestrin, C. (2016). XGBoost: A scalable tree boosting system. *Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining*, 785–794.
+- Cho, K., van Merriënboer, B., Gulcehre, C., Bahdanau, D., Bougares, F., Schwenk, H., & Bengio, Y. (2014). Learning phrase representations using RNN encoder–decoder for statistical machine translation. *Proceedings of EMNLP 2014*, 1724–1734.
+- Giglio, L., Schroeder, W., & Justice, C. O. (2016). The collection 6 MODIS active fire detection algorithm and fire products. *Remote Sensing of Environment, 178*, 31–41.
+- Hersbach, H., et al. (2020). The ERA5 global reanalysis. *Quarterly Journal of the Royal Meteorological Society, 146*(730), 1999–2049.
+- Inness, A., et al. (2019). The CAMS reanalysis of atmospheric composition. *Atmospheric Chemistry and Physics, 19*, 3515–3556.
+- Reid, C. E., et al. (2016). Critical review of health impacts of wildfire smoke exposure. *Environmental Health Perspectives, 124*(9), 1334–1343.
+- World Health Organization. (2021). *WHO global air quality guidelines: particulate matter (PM2.5 and PM10), ozone, nitrogen dioxide, sulfur dioxide and carbon monoxide*. WHO.
 
 ### 2.2 Keterkaitan dengan SDGs (WAJIB)
 
-| Komponen | Jawaban |
-|---|---|
-| **SDG yang dipilih** | SDG 3 – Kehidupan Sehat dan Sejahtera (Good Health and Well-Being). |
-| **Target SDG** | Target 3.9, yaitu mengurangi kematian dan penyakit akibat bahan kimia berbahaya serta pencemaran udara, air, dan tanah. |
-| **Masalah nyata** | Kebakaran hutan dapat menghasilkan asap dan partikulat PM2.5 yang menurunkan kualitas udara serta berpotensi membahayakan kesehatan masyarakat di wilayah terdampak. |
-| **Peran ML** | Machine Learning digunakan untuk mempelajari pola hubungan antara aktivitas kebakaran, kondisi meteorologi, dan konsentrasi PM2.5 sehingga dapat menghasilkan estimasi konsentrasi PM2.5 berdasarkan fitur yang tersedia. |
-| **Indikator kontribusi** | Performa prediksi konsentrasi PM2.5 yang diukur menggunakan MAE, RMSE, dan R². Hasilnya diharapkan dapat mendukung pemahaman dan pemantauan kualitas udara, bukan menggantikan sistem pemantauan resmi. |
-| **Pertimbangan etika** | Data yang digunakan berasal dari sumber terbuka dan tidak memuat identitas pribadi. Keterbatasan cakupan spasial, temporal, dan estimasi reanalysis perlu diperhatikan. Hasil prediksi tidak boleh dianggap sebagai pengukuran resmi atau dasar diagnosis medis. |
+| Komponen | Pertanyaan Panduan | Jawaban |
+|---|---|---|
+| **SDG yang dipilih** | Goal nomor berapa dan apa namanya? | SDG 3 – Kehidupan Sehat dan Sejahtera (Good Health and Well-Being). |
+| **Target SDG** | Target mana yang paling relevan? | Target 3.9, yaitu mengurangi kematian dan penyakit akibat bahan kimia berbahaya serta pencemaran udara, air, dan tanah. |
+| **Masalah nyata** | Masalah konkret apa? Siapa yang terdampak? | Kebakaran hutan menghasilkan asap dan partikulat PM2.5 yang menurunkan kualitas udara dan berpotensi membahayakan kesehatan masyarakat di wilayah terdampak. |
+| **Peran ML** | Mengapa ML/DL cocok? | Hubungan antara aktivitas kebakaran, cuaca, dan PM2.5 bersifat nonlinier dan bergantung waktu. ML mempelajari pola itu dari data sehingga dapat menghasilkan estimasi PM2.5 dari fitur yang tersedia. |
+| **Indikator kontribusi** | Bagaimana hasil model berkontribusi pada target SDG? | Tidak langsung. Kualitas prediksi PM2.5 (MAE, RMSE, R²) dan analisis fitur membantu memahami faktor yang memengaruhi kualitas udara saat kebakaran. Hasilnya bukan pengganti sistem pemantauan resmi. |
+| **Pertimbangan etika** | Risiko bias, privasi, dampak salah prediksi? | Data berasal dari sumber terbuka dan tidak memuat data pribadi. Cakupan hanya 10 titik di California dan PM2.5 berasal dari reanalysis (estimasi), bukan sensor. Model menebak terlalu rendah pada episode asap ekstrem, jadi hasil tidak boleh dipakai sebagai pengukuran resmi atau dasar keputusan kesehatan. |
 
-**Sumber ide:** Isu pencemaran udara akibat kebakaran hutan dan potensi dampaknya terhadap kesehatan masyarakat, serta peluang pemanfaatan data satelit dan Machine Learning untuk pemantauan lingkungan.
+**Sumber ide:** Isu pencemaran udara akibat kebakaran hutan dan dampaknya terhadap kesehatan masyarakat, serta peluang memanfaatkan data satelit dan Machine Learning untuk pemantauan lingkungan.
 
 ### 2.3 Ringkasan Alur Lifecycle Proyek
 
-Proyek dimulai dengan merumuskan target prediksi berupa konsentrasi PM2.5 dan mengumpulkan data hotspot dari NASA FIRMS serta data atmosfer dari CAMS. Selanjutnya, data akan dibersihkan, diselaraskan berdasarkan lokasi dan waktu, serta dieksplorasi untuk memahami karakteristiknya. Tiga model kemudian dirancang dan dilatih menggunakan data yang telah dipersiapkan. Performa model dievaluasi menggunakan MAE, RMSE, dan R². Hasil evaluasi akan menjadi dasar perbaikan pada tahap pengumpulan data, rekayasa fitur, desain model, maupun optimasi.
+Proyek dimulai dari **L**: target PM2.5 dirumuskan sebagai regresi, lalu data hotspot FIRMS dan data PM2.5 + cuaca CAMS/ERA5 digabung per titik grid dan interval 3 jam, dibersihkan, diberi fitur lag dan rolling, dan dibagi kronologis (train 2022–2023, validation 2024, test 2025). Pada **M**, tiga model dirancang: Decision Tree, XGBoost, dan GRU. Pada **O**, Decision Tree dan XGBoost dituning dengan Random Search dan cross-validation kronologis, sedangkan GRU dioptimasi lewat 6 eksperimen konfigurasi. Pada **P**, ketiga model dievaluasi sekali di test 2025. Temuan evaluasi (prediksi terlalu rendah di episode PM2.5 tinggi) mendorong satu iterasi perbaikan: model dilatih ulang dengan data train + validation (Bab 7.5).
 
 ---
 
@@ -95,74 +107,73 @@ Proyek dimulai dengan merumuskan target prediksi berupa konsentrasi PM2.5 dan me
 
 ### 3.1 Problem Statements
 
-1. Aktivitas kebakaran hutan dapat menghasilkan partikulat PM2.5 yang berdampak terhadap kualitas udara dan kesehatan manusia.
-2. Konsentrasi PM2.5 dipengaruhi oleh berbagai faktor, termasuk aktivitas kebakaran dan kondisi meteorologi, sehingga hubungan antarvariabel perlu dianalisis.
-3. Data aktivitas kebakaran dan data atmosfer berasal dari sumber yang berbeda sehingga perlu diselaraskan berdasarkan lokasi dan waktu sebelum digunakan untuk pemodelan.
-4. Diperlukan perbandingan beberapa pendekatan Machine Learning untuk mengetahui model yang paling baik dalam memprediksi konsentrasi PM2.5 pada data yang digunakan.
+1. Aktivitas kebakaran hutan menghasilkan partikulat PM2.5 yang berdampak terhadap kualitas udara dan kesehatan manusia.
+2. Konsentrasi PM2.5 dipengaruhi aktivitas kebakaran dan kondisi meteorologi, sehingga hubungan antarvariabel perlu dianalisis.
+3. Data kebakaran dan data atmosfer berasal dari sumber yang berbeda sehingga harus diselaraskan berdasarkan lokasi dan waktu sebelum dipakai untuk pemodelan.
+4. Diperlukan perbandingan beberapa pendekatan Machine Learning untuk mengetahui model yang paling baik memprediksi PM2.5 pada data yang digunakan.
 
 ### 3.2 Formulasi Learning Problem (WAJIB)
 
-| Komponen | Jawaban |
-|---|---|
-| **Target** | Konsentrasi PM2.5 dalam satuan µg/m³. Jenis tugas adalah regresi karena model memprediksi nilai numerik kontinu. |
-| **Objective** | Meminimalkan kesalahan prediksi antara nilai PM2.5 aktual menurut dataset target dan nilai hasil prediksi model. Loss utama yang direncanakan adalah Mean Squared Error (MSE), sedangkan evaluasi menggunakan MAE, RMSE, dan R². |
-| **Data** | Data hotspot dan atribut kebakaran dari NASA FIRMS serta PM2.5 dan variabel atmosfer dari CAMS EAC4. Data berbentuk tabular dengan atribut spasial dan temporal. Periode dan wilayah akhir ditetapkan setelah pemeriksaan ketersediaan serta kelengkapan data. |
+| Komponen | Pertanyaan Panduan | Jawaban |
+|---|---|---|
+| **Target** | Apa yang diprediksi? Jenis tugas? | Konsentrasi PM2.5 (µg/m³) per interval 3 jam di tiap titik grid. Tugas **regresi** (nilai numerik kontinu). |
+| **Objective** | Apa yang dioptimalkan? Metrik utama? | Meminimalkan Mean Squared Error (MSE) antara PM2.5 aktual dan prediksi. Evaluasi memakai **MAE (metrik utama)**, RMSE, dan R². |
+| **Data** | Sumber, ukuran, jenis, asumsi? | NASA FIRMS MODIS (34.314 baris) dan Open-Meteo CAMS + ERA5 (97.440 baris), data tabular deret waktu 10 titik grid California, 1 Sep 2022 – 31 Des 2025. Data tidak i.i.d. (ada ketergantungan ruang dan waktu), jadi split dibuat kronologis. |
 
-**Asumsi data:** Data dari lokasi dan waktu yang berdekatan dapat memiliki keterkaitan. Oleh sebab itu, data tidak langsung diasumsikan i.i.d. Pembagian training, validation, dan test direncanakan berdasarkan urutan waktu untuk mengurangi kebocoran informasi temporal.
+**Asumsi data:** Data dari lokasi dan waktu berdekatan saling terkait, sehingga tidak diasumsikan i.i.d. Pembagian train, validation, dan test berdasarkan urutan waktu untuk mencegah kebocoran informasi temporal. Distribusi test (2025) bisa berbeda dari train, dan memang terbukti lebih ekstrem (Bab 7.4).
 
 ### 3.3 Goals
 
-1. Mengumpulkan dan mengintegrasikan data aktivitas kebakaran hutan dari NASA FIRMS dengan data PM2.5 dan atmosfer dari CAMS.
-2. Menyiapkan dataset tabular yang memiliki kesesuaian lokasi dan waktu serta target PM2.5 yang jelas.
-3. Mengembangkan tiga model regresi, yaitu Decision Tree Regressor, XGBoost Regressor, dan GRU.
-4. Membandingkan performa ketiga model menggunakan MAE, RMSE, dan R² pada data pengujian.
-5. Mengeksplorasi apakah penambahan fitur aktivitas kebakaran, seperti jumlah hotspot dan FRP, dapat meningkatkan performa prediksi dibandingkan penggunaan fitur meteorologi saja.
-6. Menghasilkan dokumentasi dan kode eksperimen yang dapat dijalankan kembali.
+1. Mengumpulkan dan mengintegrasikan data aktivitas kebakaran hutan dari NASA FIRMS dengan data PM2.5 dan atmosfer dari CAMS/ERA5.
+2. Menyiapkan dataset tabular yang selaras lokasi dan waktu dengan target PM2.5 yang jelas.
+3. Mengembangkan tiga model regresi: Decision Tree Regressor, XGBoost Regressor, dan GRU.
+4. Membandingkan performa ketiga model dengan MAE, RMSE, dan R² pada data uji.
+5. Mengeksplorasi apakah fitur aktivitas kebakaran (jumlah hotspot dan FRP) meningkatkan performa prediksi dibandingkan tanpa fitur kebakaran.
+6. Menghasilkan dokumentasi, kode eksperimen, dan aplikasi demo yang dapat dijalankan kembali.
+
+> Goal 5 dan 6 terkait langsung dengan kontribusi pada SDG 3 Target 3.9: memahami apakah data kebakaran berguna untuk memprediksi pencemaran udara. Status pencapaian ada di Bab 8.1.
 
 ### 3.4 Solution Approach [M]
+
+Tiga model digunakan, masing-masing dengan peran berbeda.
 
 #### Model 1 – Baseline Model
 
 **Nama Model:** Decision Tree Regressor.
 
-**Teori Singkat:** Decision Tree Regressor membagi ruang fitur secara berulang berdasarkan nilai ambang (threshold) pada fitur tertentu hingga terbentuk sejumlah daerah (leaf). Prediksi pada setiap leaf adalah rata-rata nilai target pada daerah tersebut, dan pemisahan dipilih untuk mengurangi kesalahan kuadrat.
+**Teori Singkat:** Decision Tree Regressor membagi ruang fitur berulang-ulang berdasarkan ambang (threshold) pada fitur tertentu hingga terbentuk sejumlah daerah (leaf). Prediksi tiap leaf adalah rata-rata target pada daerah itu, dan pemisahan dipilih untuk menurunkan kesalahan kuadrat.
 
-**Alasan Pemilihan:** Decision Tree dipilih sebagai baseline karena sederhana, tidak memerlukan scaling fitur, mampu menangkap hubungan nonlinier dasar, dan mudah diinterpretasikan melalui aturan percabangan. Kedalaman pohon akan dibatasi agar baseline tidak overfit. Model ini juga menjadi pembanding langsung bagi model ensemble berbasis pohon.
+**Alasan Pemilihan:** Sederhana, tidak butuh scaling, menangkap hubungan nonlinier dasar, dan mudah ditafsirkan lewat aturan percabangan. Kedalaman dibatasi agar tidak overfit. Menjadi pembanding langsung bagi XGBoost yang juga berbasis pohon.
 
 #### Model 2 – Advanced / ML Model
 
 **Nama Model:** XGBoost Regressor (Extreme Gradient Boosting).
 
-**Teori Singkat:** XGBoost merupakan metode ensemble berbasis gradient boosting. Pohon keputusan dibangun secara berurutan, dan setiap pohon baru dilatih untuk memperbaiki kesalahan (residual) dari gabungan pohon sebelumnya. Prediksi akhir diperoleh dari penjumlahan kontribusi seluruh pohon, dengan learning rate dan regularisasi untuk mengendalikan kompleksitas.
+**Teori Singkat:** Ensemble berbasis gradient boosting. Pohon dibangun berurutan, dan tiap pohon baru dilatih untuk memperbaiki residual gabungan pohon sebelumnya. Prediksi akhir adalah jumlah kontribusi seluruh pohon, dengan learning rate dan regularisasi untuk mengendalikan kompleksitas.
 
-**Alasan Pemilihan:** Model ini dapat mempelajari hubungan nonlinier dan interaksi antarfitur, serta sesuai untuk data tabular yang memiliki beragam variabel lingkungan dan fitur riwayat (lag).
+**Alasan Pemilihan:** Sesuai untuk data tabular dengan banyak variabel lingkungan dan fitur riwayat (lag), dan dapat mempelajari interaksi antarfitur.
 
-**Keunggulan:**
-- Dapat menangkap pola nonlinier dan interaksi antarfitur.
-- Memiliki regularisasi bawaan serta parameter pengendali kompleksitas, seperti learning rate, kedalaman pohon, dan subsampling.
-- Menyediakan informasi feature importance sebagai salah satu alat interpretasi.
+**Keunggulan:** menangkap pola nonlinier dan interaksi; ada regularisasi bawaan; menyediakan feature importance.
 
-**Kelemahan:**
-- Memiliki banyak hyperparameter sehingga proses tuning membutuhkan waktu.
-- Dapat mengalami overfitting jika jumlah dan kedalaman pohon tidak dikendalikan.
-- Tidak memodelkan urutan waktu secara eksplisit; informasi historis diberikan melalui fitur lag.
+**Kelemahan:** banyak hyperparameter sehingga tuning memakan waktu; bisa overfit jika pohon terlalu banyak atau dalam; tidak memodelkan urutan waktu secara eksplisit (riwayat diberikan lewat fitur lag).
 
 #### Model 3 – Deep Learning Model (WAJIB)
 
 **Nama Model:** Gated Recurrent Unit (GRU).
 
-**Jenis Deep Learning:** Recurrent Neural Network (RNN) varian GRU untuk data deret waktu multivariat.
+**Jenis (kategori D, Time Series):** Recurrent Neural Network varian GRU untuk deret waktu multivariat.
 
-**Teori Singkat:** GRU merupakan varian RNN yang menggunakan mekanisme gerbang (update gate dan reset gate) untuk mengatur informasi yang dipertahankan atau dilupakan pada hidden state di setiap langkah waktu. Dengan mekanisme tersebut, GRU dapat mempelajari ketergantungan temporal pada rangkaian masukan dengan jumlah parameter yang lebih sedikit dibandingkan LSTM.
+**Teori Singkat:** GRU memakai gerbang (update gate dan reset gate) untuk mengatur informasi yang disimpan atau dilupakan di hidden state tiap langkah waktu, sehingga dapat belajar ketergantungan temporal dengan parameter lebih sedikit dibanding LSTM.
 
-**Rencana Arsitektur Awal:**
-- Input layer: rangkaian (sequence) berbentuk (window, jumlah fitur); rencana awal menggunakan window 8 langkah waktu (24 jam) dengan interval tiga jam.
-- GRU layer: 64 unit.
-- Dense layer: 32 neuron, aktivasi ReLU.
-- Output layer: 1 neuron untuk menghasilkan prediksi PM2.5 pada langkah waktu terakhir.
-- Regularisasi: dropout atau L2 akan dipertimbangkan untuk mengendalikan overfitting.
+**Arsitektur final:** input `(8 langkah, 14 fitur)` → GRU 128 unit (1 layer) → Dropout 0,1 → Dense 32 (ReLU) → Output 1 (PM2.5). Total 59.457 parameter (Bab 6.3).
 
-**Alasan Pemilihan:** Aktivitas kebakaran dan kondisi angin pada beberapa jam sebelumnya dapat memengaruhi konsentrasi PM2.5 saat ini. GRU dirancang untuk mempelajari pola temporal tersebut dan memenuhi kebutuhan penggunaan model Deep Learning.
+**Alasan Pemilihan:** Aktivitas kebakaran dan angin beberapa jam sebelumnya memengaruhi PM2.5 saat ini. GRU membaca urutan 24 jam langsung tanpa fitur lag buatan manual.
+
+**Minimum Requirements untuk Deep Learning:**
+- ✅ Dilatih minimal 10 epoch (model final berjalan 10 epoch, Bab 6.3.6)
+- ✅ Ada plot loss dan metrik per epoch (`results/figures/gru_final_training_curves.png`)
+- ✅ Ada hasil prediksi pada test set (Bab 7.2.3)
+- ✅ Waktu training dicatat (75,14 detik, CPU)
 
 ---
 
@@ -170,66 +181,43 @@ Proyek dimulai dengan merumuskan target prediksi berupa konsentrasi PM2.5 dan me
 
 ### 4.1 Informasi Dataset
 
-Proyek ini direncanakan menggunakan dua sumber dataset utama.
+**Sumber Dataset:**
+- NASA FIRMS (MODIS, wilayah USA difilter ke California): https://firms.modaps.eosdis.nasa.gov/download/
+- Open-Meteo, CAMS Air Quality + ERA5 Historical Weather: https://open-meteo.com (keluaran reanalysis CAMS: https://ads.atmosphere.copernicus.eu/datasets/cams-global-reanalysis-eac4)
 
-#### Dataset 1 – NASA FIRMS
+**Deskripsi Dataset:**
 
-**Sumber:** NASA Fire Information for Resource Management System (FIRMS)  
-**URL:** https://firms.modaps.eosdis.nasa.gov/download/  
-**Jenis data:** Data tabular/geospasial dengan informasi waktu dan lokasi deteksi kebakaran.  
-**Format yang tersedia:** CSV dan format geospasial lain sesuai produk yang dipilih.
+| | NASA FIRMS (mentah) | Open-Meteo CAMS + ERA5 (mentah) | Dataset terintegrasi (siap latih) |
+|---|---|---|---|
+| Jumlah baris | 34.314 | 97.440 | 97.370 (setelah membuang 70 baris warmup lag) |
+| Jumlah kolom | 15 | 8 | 60 kolom (55 fitur input + `timestamp`, `pm25`, `year`, `month`, `hour`) |
+| Tipe data | Tabular geospasial | Tabular deret waktu | Tabular deret waktu per grid |
+| Ukuran file | 2,76 MB | 5,44 MB | train 10,86 MB, val 8,18 MB, test 8,17 MB |
+| Format | CSV | CSV | CSV |
 
-Informasi yang akan digunakan meliputi:
-- Latitude dan longitude: koordinat lokasi deteksi.
-- Tanggal dan waktu deteksi.
-- Brightness temperature: suhu kecerahan pada deteksi kebakaran.
-- Fire Radiative Power (FRP): indikator energi radiasi kebakaran.
-- Confidence: tingkat keyakinan deteksi, jika tersedia pada produk yang digunakan.
-
-#### Dataset 2 – Copernicus CAMS Global Reanalysis EAC4
-
-**Sumber:** Copernicus Atmosphere Monitoring Service (CAMS)  
-**URL:** https://ads.atmosphere.copernicus.eu/datasets/cams-global-reanalysis-eac4  
-**Jenis data:** Data atmosfer dan meteorologi berbasis grid spasial serta deret waktu.  
-**Format:** Format data ilmiah seperti NetCDF atau format lain yang disediakan layanan.
-
-Variabel yang direncanakan:
-- PM2.5: target prediksi.
-- Suhu: variabel kondisi atmosfer.
-- Komponen angin U dan V: merepresentasikan arah/komponen pergerakan angin.
-- Kelembapan relatif atau variabel kelembapan yang tersedia dan sesuai.
-
-**Catatan ketersediaan:** CAMS EAC4 merupakan data reanalysis dengan cakupan historis global. Berdasarkan katalog ADS, cakupan temporal EAC4 adalah 2003 hingga 2025 dengan resolusi waktu tiga jam, sehingga rencana periode 2018–2023 berada dalam cakupan tersebut. Ketersediaan setiap variabel, resolusi, satuan, dan periode harus diverifikasi pada katalog serta dokumentasi dataset sebelum pengunduhan.
-
-#### Cakupan Data Aktual
-
-- **Wilayah studi:** California (10 titik grid representatif).
-- **Periode:** 1 September 2022 – 31 Desember 2025 (`2022-09-01 21:00:00` hingga `2025-12-31 21:00:00`).
-- **Resolusi waktu:** Interval 3 jam.
-- **Sumber data aktual:** NASA FIRMS MODIS (USA, difilter ke California) dan Open-Meteo CAMS Air Quality + ERA5 Historical Weather.
-- **Jumlah data mentah:** NASA FIRMS `34.314` baris (`15` kolom); Open-Meteo CAMS + ERA5 `97.440` baris (`8` kolom).
-- **Jumlah data terintegrasi & siap latih (tabular):** `97.370` baris (setelah membuang `70` baris warmup awal untuk fitur lag) dengan `55` fitur input (`tabular_feature_names`).
+- **Wilayah:** California, 10 titik grid representatif.
+- **Periode:** 1 September 2022 – 31 Desember 2025, interval 3 jam (`2022-09-01 21:00:00` hingga `2025-12-31 21:00:00`).
+- **Berkas:** `data/raw/california_firms_hotspots_real.csv`, `data/raw/california_cams_era5_real.csv`, dan `data/processed/*.csv`.
 
 ### 4.2 Deskripsi Fitur
 
-Tabel berikut merupakan rancangan fitur yang akan dibentuk setelah proses integrasi. Nama kolom final dapat disesuaikan dengan hasil preprocessing.
-
-| Nama Fitur | Tipe Data | Deskripsi | Sumber |
+| Nama Fitur | Tipe Data | Deskripsi | Contoh Nilai / Sumber |
 |---|---|---|---|
-| timestamp | Datetime | Waktu pengamatan atau agregasi | FIRMS/CAMS |
-| hour | Integer | Jam (UTC) dari timestamp, mewakili pola harian | Turunan timestamp |
-| month | Integer | Bulan dari timestamp, mewakili pola musiman | Turunan timestamp |
-| latitude | Float | Koordinat lintang grid pengamatan | FIRMS/CAMS |
-| longitude | Float | Koordinat bujur grid pengamatan | FIRMS/CAMS |
-| hotspot_count | Integer | Jumlah deteksi hotspot pada grid dan periode tertentu | FIRMS |
-| avg_frp | Float | Rata-rata Fire Radiative Power pada grid dan periode tertentu | FIRMS |
-| temperature | Float | Suhu atmosfer | CAMS |
-| relative_humidity | Float | Kelembapan relatif, jika tersedia atau dapat dihitung secara valid | CAMS |
-| wind_u | Float | Komponen angin arah timur-barat | CAMS |
-| wind_v | Float | Komponen angin arah utara-selatan | CAMS |
-| pm25 | Float | Konsentrasi PM2.5 sebagai target prediksi | CAMS |
+| timestamp | Datetime | Waktu pengamatan (UTC, interval 3 jam) | 2025-08-05 09:00 |
+| latitude, longitude | Float | Koordinat titik grid | 34.00, -118.25 |
+| **pm25** | Float | **Target:** konsentrasi PM2.5 (µg/m³) | 6.5 (CAMS) |
+| hotspot_count | Integer | Jumlah hotspot MODIS di grid pada interval itu | 0, 11, 46 (FIRMS) |
+| avg_frp, max_frp | Float | Rata-rata dan maksimum Fire Radiative Power (MW) | 0.0, 35.2 (FIRMS) |
+| temperature_2m | Float | Suhu udara 2 m (°C) | 24.5 (ERA5) |
+| relative_humidity_2m | Float | Kelembapan relatif (%) | 38.0 (ERA5) |
+| wind_u, wind_v | Float | Komponen angin timur-barat dan utara-selatan (m/s) | -1.2, 2.4 (ERA5) |
+| wind_speed, wind_direction | Float | Kecepatan dan arah angin, dihitung dari `wind_u`, `wind_v` | turunan |
+| thermal_index | Float | Indeks termal sederhana dari suhu dan kelembapan | turunan |
+| hour_sin, hour_cos, month_sin, month_cos | Float | Pengkodean siklik jam dan bulan | turunan timestamp |
+| `*_lag1` … `*_lag7` | Float | Nilai `hotspot_count`, `avg_frp`, `temperature_2m`, `relative_humidity_2m`, `wind_speed` pada t-1 sampai t-7 (35 fitur) | turunan |
+| `*_rolling_24h_mean`, `hotspot_count_rolling_24h_sum` | Float | Rata-rata `hotspot_count`, `avg_frp`, `wind_speed` dan jumlah `hotspot_count` selama 24 jam (8 langkah) (4 fitur) | turunan |
 
-**Catatan:** Daftar fitur final bergantung pada produk, variabel, dan satuan yang benar-benar berhasil diunduh. Konversi satuan PM2.5 harus mengikuti metadata variabel CAMS. Jika nilai tersedia dalam kg/m³, konversi ke µg/m³ dilakukan dengan mengalikan nilai dengan 10⁹. Fitur riwayat (lag) dan jendela waktu untuk GRU dibentuk dari fitur di atas pada tahap Feature Engineering (Bab 5).
+Total **55 fitur input tabular** (16 fitur dasar + 35 lag + 4 rolling). **Tidak ada fitur lag atau rolling dari `pm25`** agar tidak terjadi target leakage. GRU memakai 14 fitur dasar per langkah waktu (Bab 6.3.3).
 
 ### 4.3 Kondisi Data (Hasil Audit Aktual)
 
@@ -268,48 +256,33 @@ Hasil EDA dijalankan pada `notebooks/01_learning_problem_and_data_preparation.ip
 
 ## 5. DATA PREPARATION [L]
 
+Seluruh langkah dijalankan di `notebooks/01_learning_problem_and_data_preparation.ipynb` dan dapat diulang lewat `src/data_preprocessing.py`.
+
 ### 5.1 Data Cleaning
 
-Rencana proses data cleaning:
-
-1. Memeriksa tipe data setiap kolom dan mengubah kolom waktu ke format datetime.
-2. Memeriksa nilai kosong pada variabel penting.
-3. Memeriksa dan menangani data duplikat.
-4. Memeriksa nilai tidak wajar pada PM2.5, FRP, suhu, dan variabel meteorologi.
-5. Memastikan satuan variabel sesuai dengan dokumentasi sumber data.
-6. Memfilter data berdasarkan wilayah dan periode penelitian.
-7. Memeriksa kelengkapan urutan waktu (interval tiga jam) pada setiap grid, karena fitur lag dan GRU memerlukan urutan waktu yang tidak terputus.
-
-Strategi penanganan missing values dan outliers akan ditentukan setelah karakteristik data diketahui. Nilai tidak akan dihapus atau diimputasi tanpa mempertimbangkan alasan dan dampaknya terhadap data.
+1. Waktu dikonversi ke `datetime` (UTC), lalu data difilter ke California dan periode penelitian.
+2. Audit nilai kosong: **0 missing values** pada kedua dataset mentah.
+3. Audit duplikat: **0 baris duplikat**.
+4. Nilai PM2.5, FRP, suhu, kelembapan, dan angin diperiksa wajar terhadap satuan sumbernya. Nilai ekstrem PM2.5 (maksimum 328,80 µg/m³) **dipertahankan** karena mencerminkan episode kebakaran nyata, bukan kesalahan data.
+5. Urutan waktu 3 jam di tiap grid diperiksa kontinu, karena fitur lag dan GRU memerlukan urutan yang tidak terputus.
 
 ### 5.2 Feature Engineering
 
-Fitur yang direncanakan untuk dibentuk:
-
-- `hotspot_count`: jumlah deteksi hotspot dalam satu grid dan periode waktu.
-- `avg_frp`: rata-rata FRP pada grid dan periode waktu.
-- `timestamp`: waktu pengamatan yang diselaraskan; dari kolom ini diturunkan `hour` dan `month`.
-- `latitude` dan `longitude`: identitas lokasi/grid.
-- Variabel meteorologi yang tersedia dan relevan, seperti suhu, kelembapan, serta komponen angin.
-- Fitur riwayat (lag): nilai `hotspot_count`, `avg_frp`, dan variabel meteorologi pada langkah waktu sebelumnya (rencana awal hingga t-7, setara 21 jam). Fitur ini digunakan oleh Decision Tree dan XGBoost agar memperoleh informasi historis yang setara dengan jendela waktu GRU.
-- Jendela waktu (sequence window) untuk GRU: rangkaian 8 langkah waktu dari fitur yang sama pada setiap grid, dengan target PM2.5 pada langkah waktu terakhir.
-
-Fitur hotspot akan diagregasikan ke grid spasial dan interval waktu CAMS. Penggabungan dilakukan berdasarkan lokasi dan waktu yang sesuai. Definisi grid, toleransi waktu, serta metode agregasi akan didokumentasikan setelah ditetapkan.
-
-PM2.5 pada waktu sebelumnya tidak digunakan sebagai fitur masukan agar model mempelajari hubungan antara aktivitas kebakaran, kondisi meteorologi, dan PM2.5, bukan sekadar autokorelasi target. Jumlah lag dan panjang jendela waktu dapat disesuaikan melalui eksperimen dan akan didokumentasikan.
+- **Integrasi FIRMS dan CAMS/ERA5:** tiap hotspot dipetakan ke titik grid terdekat, waktunya dibulatkan ke interval 3 jam, lalu diagregasi per grid dan per interval menjadi `hotspot_count`, `avg_frp`, `max_frp`. Grid tanpa api pada interval itu diisi 0.
+- **Fitur waktu siklik:** `hour_sin`, `hour_cos`, `month_sin`, `month_cos`.
+- **Fitur fisika cuaca:** `wind_speed = sqrt(u² + v²)`, `wind_direction = arctan2(v, u)`, dan `thermal_index` dari suhu dan kelembapan.
+- **Fitur lag t-1 sampai t-7** (21 jam) untuk `hotspot_count`, `avg_frp`, `temperature_2m`, `relative_humidity_2m`, `wind_speed` (35 fitur), dihitung per grid.
+- **Rolling 24 jam** (8 langkah): rata-rata `hotspot_count`, `avg_frp`, `wind_speed` dan jumlah `hotspot_count`.
+- **`pm25` masa lalu tidak dipakai sebagai fitur**, dan ada pemeriksaan otomatis (assert) bahwa tidak ada kolom `pm25_lag` atau `pm25_rolling`. Model harus belajar dari api dan cuaca, bukan dari autokorelasi target.
+- 70 baris awal (7 per grid) dibuang karena lag belum lengkap, sehingga tersisa 97.370 baris.
 
 ### 5.3 Data Transformation
 
-Transformasi yang direncanakan:
-
-- Mengonversi waktu ke format datetime dan menyelaraskan zona waktu sesuai metadata sumber.
-- Mengonversi satuan PM2.5 ke µg/m³ jika diperlukan.
-- Menggabungkan data berdasarkan grid spasial dan waktu.
-- Melakukan scaling fitur numerik untuk model yang membutuhkannya, khususnya GRU.
-- Membentuk rangkaian data (sliding window) per grid sebagai input GRU dengan bentuk `(jumlah_sampel, window, jumlah_fitur)`.
-- Menangani nilai kategorikal jika terdapat fitur kategorikal yang digunakan.
-
-Scaler akan di-fit hanya menggunakan data training, kemudian diterapkan pada validation dan test set untuk mencegah data leakage. Model berbasis pohon seperti Decision Tree dan XGBoost umumnya tidak membutuhkan scaling fitur.
+- **Model pohon (Decision Tree, XGBoost):** memakai 55 fitur apa adanya tanpa scaling.
+- **GRU:** 14 fitur dasar di-scale dengan `StandardScaler` yang **di-fit hanya pada data train** (`data/processed/gru_scaler.joblib`), lalu dipakai di validation dan test. Target `pm25` tidak di-scale.
+- **Sliding window per grid** membentuk input GRU berbentuk `(jumlah_sampel, 8, 14)` dengan target `pm25` di langkah terakhir. Window tidak melewati batas antar grid.
+- Tidak ada fitur kategorikal, jadi tidak ada encoding.
+- Tidak ada augmentasi, karena data fisis (kebakaran dan cuaca) dan data sintetis berisiko menghasilkan kondisi yang mustahil.
 
 ### 5.4 Data Splitting (Implementasi Aktual)
 
@@ -317,13 +290,13 @@ Karena data memiliki dimensi waktu, pembagian dilakukan secara **kronologis** (b
 
 - **Training set (2022-09-01 s.d. 2023-12-31):** `38.890` sampel (`39,94%`) — disimpan di `data/processed/train.csv`.
 - **Validation set (2024):** `29.280` sampel (`30,07%`) — disimpan di `data/processed/val.csv`.
-- **Test set (2025):** `29.200` sampel (`29,99%`) — disimpan di `data/processed/test.csv` (tetap terkunci dan tidak disentuh pada tahap Model Design).
+- **Test set (2025):** `29.200` sampel (`29,99%`) — disimpan di `data/processed/test.csv` (terkunci, baru dibuka di Bab 7).
 - **Scaling:** `StandardScaler` (`tabular_scaler.joblib`) di-**fit hanya pada Training set (2022-09 s.d. 2023-12)** untuk kebutuhan model Deep Learning (GRU) pada tahap berikutnya, sedangkan model berbasis pohon (`DecisionTreeRegressor` dan `XGBRegressor`) dilatih langsung pada `train.csv` dan `val.csv` tanpa scaling.
 - **Total fitur input tabular:** `55` fitur (`tabular_feature_names` di `data/processed/feature_names.json`), termasuk fitur lag `t-1` s.d. `t-7` dan rolling 24 jam tanpa fitur lag `pm25` (mencegah *target leakage*).
 
 ### 5.5 Data Balancing
 
-Data balancing seperti SMOTE tidak direncanakan karena proyek merupakan tugas regresi dengan target numerik kontinu. Jika distribusi target sangat tidak merata, strategi penanganan akan dipertimbangkan berdasarkan hasil analisis data dan kebutuhan eksperimen.
+Tidak dilakukan. Ini tugas regresi dengan target kontinu, jadi SMOTE tidak berlaku. Distribusi PM2.5 sangat miring ke kanan (episode ekstrem jarang), dan dampaknya terhadap model dibahas di Bab 7.4 dan 7.5. Tidak ada bobot sampel atau resampling yang dipakai.
 
 ### 5.6 Ringkasan Data Preparation
 
@@ -332,32 +305,41 @@ Data balancing seperti SMOTE tidak direncanakan karena proyek merupakan tugas re
 | Data cleaning | Memeriksa missing values, duplikasi, nilai tidak wajar, dan tipe data | Menjaga kualitas data sebelum pemodelan | Audit `0` missing values & `0` duplikat pada `34.314` baris FIRMS dan `97.440` baris CAMS/ERA5; standardisasi datetime UTC |
 | Data integration | Menyelaraskan FIRMS dan CAMS/ERA5 berdasarkan lokasi serta waktu | Membentuk satu dataset dengan fitur dan target yang sesuai | Agregasi hotspot ke 10 titik grid California pada resolusi interval 3 jam (`97.440` baris terintegrasi) |
 | Feature engineering | Membentuk `hotspot_count`, `avg_frp`, fitur waktu siklik, dan fitur riwayat (`lag` t-1..t-7) | Merepresentasikan aktivitas kebakaran dan konteks temporal dalam bentuk fitur tabular | Menghasilkan `55` fitur input (membuang `70` baris warmup awal $\rightarrow$ `97.370` baris, tanpa fitur lag `pm25`) |
-| Transformation | Konversi format waktu, `StandardScaler` fit pada Train untuk GRU masa depan | Menyesuaikan data dengan kebutuhan model tanpa *data leakage* | `tabular_scaler.joblib` di-fit pada `train.csv`; model pohon memakai `train.csv`/`val.csv` langsung |
+| Transformation | Konversi format waktu, `StandardScaler` fit hanya pada Train untuk GRU | Menyesuaikan data dengan kebutuhan model tanpa *data leakage* | `tabular_scaler.joblib` di-fit pada `train.csv`; model pohon memakai `train.csv`/`val.csv` langsung |
 | Data splitting | Membagi data secara kronologis | Menguji kemampuan model pada periode yang lebih baru dan mencegah *temporal leakage* | Train: 2022-09..2023-12 (`38.890`), Val: 2024 (`29.280`), Test: 2025 (`29.200`, terkunci) |
 
 ---
 
 ## 6. MODELING [M + O]
 
-Sesuai template EAS, Bab 6 memuat dua fase untuk setiap model: **Model Design [M]** (sub-bab `.1`–`.3`) dan **Optimization [O]** (sub-bab `.4`–`.6`).
+Setiap model (6.1, 6.2, 6.3) dijelaskan dalam dua fase: **Model Design [M]** (sub-bab `.1`–`.3`) dan **Optimization [O]** (sub-bab `.4`–`.6`).
 
-Pada tahap **Model Design [M]** (Minggu 12), fokus eksperimen adalah merancang, memahami *hypothesis space* serta *inductive bias*, dan membandingkan **Baseline Model (Decision Tree Regressor)** dengan **Advanced ML Model (XGBoost Regressor)** pada pipeline data real yang identik (`data/processed/train.csv` dan `data/processed/val.csv`, `55` fitur input, `0` kebocoran target `pm25`). Seluruh evaluasi dilakukan **hanya pada Validation Set (2024, 29.280 sampel)**, sedangkan Test Set (2025, 29.200 sampel) tetap terkunci untuk tahap evaluasi akhir.
+Semua model memakai data yang sama (`data/processed/train.csv`, `val.csv`, `test.csv`). Pemilihan model, tuning, dan pemilihan epoch memakai **validation set (2024)** atau cross-validation di data train. **Test set (2025) tidak dipakai di Bab 6** dan baru dibuka di Bab 7.
 
-> **Status tahap Optimization [O]:** Tuning **Model 1 (Baseline)** sudah selesai dan diisi pada sub-bab 6.1.4 (`notebooks/04_tuning_baseline_ml.ipynb`). Tuning **Model 2 (XGBoost)** sudah selesai dan diisi pada sub-bab 6.2.4–6.2.6 (`notebooks/04_tuning_advanced_ml.ipynb`). Desain & training awal **Model 3 (GRU)** sudah diisi pada sub-bab 6.3.
+| Model | Notebook desain | Notebook optimasi | Berkas model |
+|---|---|---|---|
+| 1. Decision Tree (baseline) | `03_model_design_baseline_ml` | `04_tuning_baseline_ml` | `models/baseline_decision_tree.joblib`, `models/baseline_decision_tree_tuned.joblib` |
+| 2. XGBoost (advanced) | `03_model_design_advanced_ml` | `04_tuning_advanced_ml` | `models/advanced_xgboost.joblib`, `models/advanced_xgboost_tuned.joblib`, `models/advanced_xgboost_tuned.json` |
+| 3. GRU (deep learning) | `04_deep_learning_design` | `05_deep_learning_optimization` | `models/gru_deep_learning_design.pt`, `models/gru_deep_learning_final.pt`, `models/gru_final_weights.npz` |
 
-### 6.1 Model 1 — Baseline Model (Decision Tree Regressor) (`notebooks/03_model_design_baseline_ml.ipynb`)
+### 6.1 Model 1 — Baseline Model (Decision Tree Regressor)
 
-#### 6.1.1 Konsep Model Design, Hypothesis Space, dan Inductive Bias
+#### 6.1.1 Deskripsi Model [M]
 
-Tahap *Model Design* mendefinisikan ruang fungsi (*hypothesis space*, $\mathcal{H}$) yang dapat dipelajari model sebelum proses optimasi/tuning berat dilakukan. *Inductive bias* adalah asumsi bawaan algoritma dalam memilih fungsi terbaik dari $\mathcal{H}$. Pada *Decision Tree Regressor*, $\mathcal{H}$ terdiri atas partisi ruang fitur berbentuk kotak-kotak ortogonal (*axis-aligned step functions*), dengan *inductive bias* berupa pemisahan rekursif berbasis ambang batas (*threshold*) yang memaksimalkan penurunan varians (*squared error*) pada tiap simpul.
+**Nama Model:** Decision Tree Regressor (`sklearn.tree.DecisionTreeRegressor`).
 
-#### 6.1.2 Formulasi Matematis & Alasan Pemilihan Baseline
-
-Decision Tree Regressor membagi ruang 55 fitur menjadi $M$ daerah (daun) $R_1, R_2, \dots, R_M$ yang saling lepas dan memprediksi rata-rata nilai target pada setiap daun:
+**Teori Singkat:** Ruang fitur dibagi secara rekursif dengan aturan "fitur ≤ ambang" yang menurunkan kesalahan kuadrat paling banyak. Setiap daun memprediksi rata-rata target di daerahnya:
 
 $$\hat{y}(\mathbf{x}) = \sum_{m=1}^{M} c_m \cdot \mathbb{I}(\mathbf{x} \in R_m), \quad c_m = \frac{1}{|R_m|} \sum_{i \in R_m} y_i$$
 
-Model ini dipilih sebagai **baseline** karena tidak memerlukan scaling fitur, mampu menangkap hubungan nonlinier dasar, cepat dilatih, mudah diinterpretasikan melalui aturan percabangan, serta menjadi pembanding langsung yang setara bagi model ensemble berbasis pohon (`XGBoost`).
+**Alasan Pemilihan:** Tidak perlu scaling, cepat dilatih, mudah dijelaskan lewat aturan percabangan, mampu menangkap hubungan nonlinier dasar, dan menjadi pembanding langsung bagi XGBoost yang juga berbasis pohon. Data kita tabular dengan 55 fitur numerik, sehingga cocok.
+
+#### 6.1.2 Hypothesis Space & Inductive Bias [M]
+
+- **Model family:** pohon keputusan tunggal.
+- **Hypothesis space:** fungsi tangga (piecewise constant) dengan batas sejajar sumbu fitur. Kompleksitas dibatasi oleh `max_depth`, `min_samples_split`, dan `min_samples_leaf`.
+- **Inductive bias:** hubungan fitur ke target dapat didekati oleh aturan ambang bertingkat, dan pemisahan yang menurunkan varians paling banyak dipilih secara serakah (greedy).
+- **Implikasi untuk data kita:** cocok untuk pola ambang (misalnya "hotspot banyak dan angin lemah, maka PM2.5 tinggi"), tetapi prediksi bersifat kasar dan tidak bisa melampaui nilai rata-rata daun yang pernah dilihat. Pohon tunggal juga berisiko varians tinggi.
 
 #### 6.1.3 Implementasi & Konfigurasi Baseline
 
@@ -410,19 +392,34 @@ Decision Tree Regressor selesai dilatih dalam `0.668609` detik dan menghasilkan 
 
 ---
 
-### 6.2 Model 2 — Advanced ML Model (XGBoost Regressor) (`notebooks/03_model_design_advanced_ml.ipynb`)
+### 6.2 Model 2 — Advanced ML Model (XGBoost Regressor)
 
-#### 6.2.1 Konsep Gradient Boosting & Pemilihan XGBoost Regressor
+#### 6.2.1 Deskripsi Model [M]
 
-XGBoost (*Extreme Gradient Boosting*) adalah algoritma *ensemble learning* berbasis *gradient boosting* yang membangun banyak pohon keputusan secara **berurutan (sekuensial)**. Setiap pohon baru $f_k(\mathbf{x})$ dilatih untuk memprediksi dan memperbaiki kesalahan (*residual*) dari gabungan pohon-pohon sebelumnya, disertai regularisasi L1/L2 dan *learning rate* ($\eta$):
+**Nama Model:** XGBoost Regressor (`xgboost.XGBRegressor`).
+
+**Teori Singkat:** Gradient boosting membangun banyak pohon berurutan. Tiap pohon baru $f_t$ dilatih memperbaiki residual dari gabungan pohon sebelumnya, dengan learning rate $\eta$ dan regularisasi L1/L2:
 
 $$\hat{y}^{(t)}(\mathbf{x}) = \hat{y}^{(t-1)}(\mathbf{x}) + \eta \cdot f_t(\mathbf{x})$$
 
-Model ini dipilih sebagai model ML lanjutan karena sangat efektif untuk data tabular lingkungan berdimensi tinggi (55 fitur api, cuaca, dan lag temporal) dan memiliki mekanisme pengendalian *overfitting* bawaan.
+**Alasan Pemilihan:** Efektif untuk data tabular lingkungan berdimensi cukup tinggi (55 fitur api, cuaca, dan lag) dan punya pengendali overfitting bawaan.
 
-#### 6.2.2 Mekanisme Kerja & Kemampuan Menangkap Non-linearitas
+**Keunggulan:**
+- Menangkap pola nonlinier dan interaksi antarfitur (misalnya api × angin).
+- Regularisasi bawaan (`reg_lambda`, `reg_alpha`, `gamma`, `min_child_weight`, subsampling).
+- Menyediakan feature importance.
 
-Berbeda dari satu pohon tunggal pada Decision Tree yang langsung membuat prediksi akhir dari satu partisi, XGBoost menggabungkan ratusan pohon dangkal yang saling melengkapi. Teknik *subsampling* baris (`subsample`) dan fitur (`colsample_bytree`) membantu model mempelajari interaksi kompleks antarfitur kebakaran (`hotspot_count`, `avg_frp`, lag `t-1`..`t-7`) dan meteorologi (`wind_speed`, `temperature_2m`, `relative_humidity_2m`) tanpa mudah *overfit*.
+**Kelemahan:**
+- Banyak hyperparameter sehingga tuning memakan waktu.
+- Bisa overfit jika pohon terlalu banyak atau dalam.
+- Tidak memodelkan urutan waktu secara eksplisit; riwayat harus diberikan lewat fitur lag.
+
+#### 6.2.2 Hypothesis Space & Inductive Bias [M]
+
+- **Model family:** ensemble aditif dari pohon keputusan dangkal.
+- **Hypothesis space:** fungsi nonlinier piecewise yang jauh lebih halus daripada satu pohon, dengan interaksi antarfitur otomatis. Kapasitas diatur oleh jumlah pohon, kedalaman, dan learning rate.
+- **Inductive bias:** struktur ambang (threshold) pada fitur tabular, dan fungsi target dapat didekati dengan penjumlahan banyak koreksi kecil.
+- **Perbandingan dengan baseline:** XGBoost dapat mempelajari interaksi dan pola yang tidak bisa direpresentasikan satu pohon dengan kedalaman terbatas, sehingga bias dan varians sama-sama turun (terbukti di Bab 6.4).
 
 #### 6.2.3 Implementasi & Konfigurasi Awal [M]
 
@@ -522,67 +519,96 @@ Model XGBoost hasil tuning mencapai pada Validation Set 2024:
 
 Model ini lebih baik daripada konfigurasi awal XGBoost maupun Decision Tree hasil tuning pada ketiga metrik. Model hasil tuning dipilih sebagai kandidat Model 2 untuk evaluasi akhir.
 
-Fitur dengan *feature importance* tertinggi adalah `latitude` dan `longitude` (masing-masing sekitar `0.20` dan `0.175`), disusul `hotspot_count_rolling_24h_mean`, `hotspot_count_rolling_24h_sum`, `max_frp`, dan `wind_speed_rolling_24h_mean`. Dominasi `latitude`/`longitude` menunjukkan bahwa model banyak belajar tingkat dasar PM2.5 yang khas pada tiap dari 10 titik grid, sementara aktivitas kebakaran dan angin berperan sebagai penyesuaian di atasnya. Ini perlu diperhatikan ketika model diterapkan pada lokasi di luar 10 titik grid ini. Evaluasi akhir pada Test Set 2025 akan diisi di Bab 7.
+Fitur dengan *feature importance* tertinggi adalah `latitude` dan `longitude` (masing-masing sekitar `0.20` dan `0.175`), disusul `hotspot_count_rolling_24h_mean`, `hotspot_count_rolling_24h_sum`, `max_frp`, dan `wind_speed_rolling_24h_mean`. Dominasi `latitude`/`longitude` menunjukkan bahwa model banyak belajar tingkat dasar PM2.5 yang khas pada tiap dari 10 titik grid, sementara aktivitas kebakaran dan angin berperan sebagai penyesuaian di atasnya. Ini perlu diperhatikan ketika model diterapkan pada lokasi di luar 10 titik grid ini. Evaluasi akhir pada test set ada di Bab 7.
+
+> **Catatan lingkungan:** Notebook `03_model_design_advanced_ml` dan `04_tuning_advanced_ml` pertama kali dijalankan di Google Colab. File `.joblib` XGBoost dari Colab tidak selalu bisa dibuka di versi xgboost lain, sehingga di PC lokal model dilatih ulang dari `best_params` dan disimpan sebagai `models/advanced_xgboost_tuned.json` (format portabel). Hasilnya sedikit berbeda (validation MAE `3.6619` vs `3.6708`), jadi angka validation XGBoost di bab ini berasal dari Colab, dan angka di Bab 7 berasal dari model yang dilatih ulang lokal.
 
 ---
 
-### 6.3 Model 3 — Deep Learning Model (GRU) [`M + O`]
+### 6.3 Model 3 — Deep Learning Model (GRU) [M + O]
 
-**Notebook:** `notebooks/04_deep_learning_design.ipynb` (PyTorch, CPU). **Status:** desain arsitektur, preprocessing khusus DL, dan **training awal (sanity check)** sudah berjalan *end-to-end*; tuning dan evaluasi final pada Test Set (2025) menyusul.
+**Notebook:** `notebooks/04_deep_learning_design.ipynb` (desain dan training awal) dan `notebooks/05_deep_learning_optimization.ipynb` (optimasi dan model final). Framework PyTorch, CPU.
 
-#### 6.3.1 Deskripsi Model [`M`]
+#### 6.3.1 Deskripsi Model [M]
 
 **Nama Model:** Gated Recurrent Unit (GRU) Regressor.
 
-**Jenis Deep Learning:** ☑ **Recurrent Neural Network (LSTM/GRU) — data sekuensial/time series**. (☐ MLP · ☐ CNN · ☐ Transfer Learning · ☐ Transformer · ☐ Autoencoder · ☐ Neural Collaborative Filtering)
+**Jenis Deep Learning:**
+- [ ] Multilayer Perceptron (MLP)
+- [ ] Convolutional Neural Network (CNN)
+- [x] **Recurrent Neural Network (LSTM/GRU)** untuk data sekuensial/time series
+- [ ] Transfer Learning
+- [ ] Transformer-based
+- [ ] Autoencoder
+- [ ] Neural Collaborative Filtering
 
-**Alasan Pemilihan:** Data berupa **time series multivariat** beraturan tiap **3 jam** (10 titik grid California, `window=8` langkah = 24 jam). Aktivitas kebakaran dan kondisi atmosfer beberapa jam sebelumnya memengaruhi PM2.5, sehingga GRU yang memproses **urutan** dan memiliki **gate** (*update*/*reset*) lebih tepat dibanding MLP tabular. GRU dipilih dibanding LSTM karena jumlah parameternya lebih sedikit (tanpa *cell state* terpisah) dan efisien dijalankan di CPU. CNN tidak dipilih karena tidak ada lokalitas spasial 2D yang perlu diproses sebagai citra; Transfer Learning tidak dipilih karena tidak tersedia model pralatih untuk domain ini.
+**Alasan Pemilihan:** Data berupa time series multivariat tiap 3 jam di 10 titik grid. Api dan angin beberapa jam sebelumnya memengaruhi PM2.5 saat ini, jadi urutan waktu penting. GRU membaca urutan langkah demi langkah dan punya gate untuk mengatur informasi yang diingat. GRU dipilih dibanding LSTM karena parameternya lebih sedikit dan ringan di CPU. CNN tidak cocok karena datanya bukan gambar, dan tidak ada model pralatih untuk kasus ini.
 
-#### 6.3.2 Arsitektur Model, Hypothesis Space & Inductive Bias [`M`]
+#### 6.3.2 Arsitektur Model, Hypothesis Space & Inductive Bias [M]
 
-| Layer | Tipe | Ukuran Output | Jumlah Parameter |
+Arsitektur final (konfigurasi E6 di notebook 05; versi awal di notebook 04 memakai 64 unit dengan 17.473 parameter):
+
+| Layer | Tipe | Output | Parameter |
 |---|---|---|---|
-| Input | `Tensor` | `(batch, 8, 14)` | 0 |
-| Recurrent | `nn.GRU(hidden_size=64, num_layers=1, batch_first=True)` | `(batch, 8, 64)` | 15.360 |
-| Regularisasi | `nn.Dropout(0.1)` | `(batch, 64)` | 0 |
-| Dense | `nn.Linear(64, 32)` + `nn.ReLU` | `(batch, 32)` | 2.080 |
+| Input | tensor | `(batch, 8, 14)` | 0 |
+| Recurrent | `nn.GRU(hidden_size=128, num_layers=1)` | `(batch, 8, 128)` | 55.296 |
+| Regularisasi | `nn.Dropout(0.1)` | `(batch, 128)` | 0 |
+| Dense | `nn.Linear(128, 32)` + ReLU | `(batch, 32)` | 4.128 |
 | Output | `nn.Linear(32, 1)` | `(batch, 1)` | 33 |
-| **Total** | | | **17.473 (trainable)** |
+| **Total** | | | **59.457 (semua trainable)** |
 
-**Inductive Bias Arsitektur:**
-- *Recurrent weight sharing* di sepanjang waktu (satu peta transisi dipakai tiap langkah).
-- **Order sensitivity** — urutan waktu bermakna (`t-1` lebih dekat daripada `t-7`), tidak *permutation invariant* seperti MLP.
-- **Gating** (*update*/*reset*) mengatur informasi yang disimpan/dilupakan → menangani dependensi jangka menengah.
-- Tidak ada *built-in spatial locality* (berbeda dari CNN); `latitude`/`longitude` disuapi sebagai fitur per langkah dan sekuens dibangun **per grid**.
-- Lapisan output linear untuk prediksi kontinu (tidak dipaksa non-negatif).
+**Hypothesis space:** fungsi dari urutan 8 langkah × 14 fitur ke satu nilai PM2.5, dengan kapasitas 59.457 parameter.
 
-#### 6.3.3 Input & Preprocessing Khusus [`M`]
+**Inductive bias arsitektur:**
+- Bobot GRU dipakai bersama di semua langkah waktu (weight sharing).
+- Urutan waktu berpengaruh, jadi `t-1` dan `t-7` diperlakukan berbeda.
+- Gate update dan reset mengatur informasi yang diingat atau dilupakan.
+- Tidak ada asumsi kedekatan lokasi seperti CNN. `latitude` dan `longitude` masuk sebagai fitur biasa, dan window dibuat per grid.
+- Output linear, jadi prediksi tidak dipaksa positif.
 
-- **Input shape:** `(n_samples, window=8, n_features=14)`; sekuens dibuat *sliding window* **per grid** pada deret waktu 3-jam kontinu; target = `pm25` pada langkah terakhir.
-- **14 fitur sekuens:** `hotspot_count`, `avg_frp`, `max_frp`, `temperature_2m`, `relative_humidity_2m`, `wind_u`, `wind_v`, `wind_speed`, `hour_sin`, `hour_cos`, `month_sin`, `month_cos`, `latitude`, `longitude`.
-- **Normalisasi:** `StandardScaler` **fit hanya pada Training set (2022-09 s.d. 2023-12)** lalu diterapkan ke validation/test (anti *data leakage*); scaler disimpan di `data/processed/gru_scaler.joblib`. **Target `pm25` tidak di-scaling** (satuan µg/m³).
-- **Augmentasi:** **tidak digunakan** — data fisis (kebakaran/cuaca); augmentasi sintetis berisiko menciptakan sampel tidak valid. Satu-satunya "augmentasi" temporal adalah *sliding window* (historis bertumpang-tindih).
-- **Anti target-leakage:** `pm25` **bukan** fitur masukan, tidak ada fitur `_lag`, dan split bersifat **kronologis**; Test Set (2025) tidak disentuh.
+#### 6.3.3 Input & Preprocessing Khusus [M]
 
-#### 6.3.4 Optimization: Konfigurasi Training [`O`]
+- **Input shape:** `(n_sampel, 8, 14)`. Sliding window per grid, target `pm25` di langkah terakhir.
+- **14 fitur per langkah:** `hotspot_count`, `avg_frp`, `max_frp`, `temperature_2m`, `relative_humidity_2m`, `wind_u`, `wind_v`, `wind_speed`, `hour_sin`, `hour_cos`, `month_sin`, `month_cos`, `latitude`, `longitude`.
+- **Normalisasi:** `StandardScaler` di-fit hanya di data train (`data/processed/gru_scaler.joblib`). Target tidak di-scale.
+- **Tanpa augmentasi** (data fisis) dan **tanpa `pm25` masa lalu** sebagai input (mencegah target leakage).
+- Jumlah sekuens: train 38.820, validation 29.210, test 29.130 (7 langkah pertama tiap grid hilang karena butuh window 8).
 
-| Komponen | Nilai |
-|---|---|
-| Framework | PyTorch (CPU) |
-| Optimizer | Adam (`lr=1e-3`) |
-| Loss | `MSELoss` (regresi) |
-| Batch size | 256 |
-| Epochs | 12 (training awal) |
-| Callback / scheduler | `ReduceLROnPlateau` (factor 0.5, patience 2) |
-| Regularisasi | Dropout 0.1 + grad-clip 1.0 |
-| Random seed | 42 |
-| Skema validasi | Validation set terpisah (2024); test 2025 terkunci |
+#### 6.3.4 Optimization: Konfigurasi Training [O]
 
-#### 6.3.5 Implementasi (Ringkas) [`M + O`]
+```
+- Optimizer: Adam
+- Learning rate: 1e-3 (diubah di beberapa eksperimen)
+- Loss function: MSELoss
+- Metrics: MSE, RMSE, MAE, R² di validation
+- Batch size: 256 (diubah di satu eksperimen)
+- Epochs: maksimal 30, minimal 10
+- Validation: validation set terpisah (2024)
+- Callbacks: ReduceLROnPlateau (factor 0,5, patience 2) dan early stopping (patience 5, bobot terbaik dipulihkan)
+- Regularisasi: Dropout (0,1 atau 0,3), weight decay L2 di sebagian eksperimen, gradient clipping 1,0
+- Seed: 42
+```
+
+**Eksperimen optimasi** (6 konfigurasi, nilai di epoch terbaik pada validation 2024):
+
+| Eksperimen | Perubahan | Learning Rate | Batch | Regularisasi | Unit GRU | Epoch terbaik | Val MSE | Val MAE | Val R² |
+|---|---|---|---|---|---|---|---|---|---|
+| E1 | konfigurasi awal | 1e-3 | 256 | dropout 0,1 | 64 | 3 | 41,892 | 3,835 | 0,340 |
+| E2 | learning rate kecil | 3e-4 | 256 | dropout 0,1 | 64 | 7 | 41,493 | 3,948 | 0,346 |
+| E3 | batch kecil | 1e-3 | 128 | dropout 0,1 | 64 | 3 | 40,181 | 3,578 | 0,367 |
+| E4 | dropout besar | 1e-3 | 256 | dropout 0,3 | 64 | 6 | 40,703 | 3,605 | 0,359 |
+| E5 | dropout + L2 | 1e-3 | 256 | dropout 0,3 + wd 1e-4 | 64 | 6 | 40,648 | 3,616 | 0,360 |
+| **E6 (final)** | unit lebih banyak | 1e-3 | 256 | dropout 0,1 | **128** | 3 | **39,351** | **3,552** | **0,380** |
+
+Konfigurasi final dipilih dari MSE validation terkecil. Selisih antar eksperimen kecil (sekitar 2 poin MSE), jadi E6 dibaca sebagai "sedikit lebih baik". Data tersimpan di `results/metrics/gru_optimization_experiments.json`.
+
+#### 6.3.5 Implementasi (Ringkas) [M + O]
+
+**Framework:** PyTorch.
 
 ```python
 class GRURegressor(nn.Module):
-    def __init__(self, n_features, window=8, hidden_size=64, num_layers=1, dense_size=32, dropout=0.1):
+    def __init__(self, n_features, hidden_size=64, num_layers=1, dense_size=32, dropout=0.1):
         super().__init__()
         self.gru = nn.GRU(n_features, hidden_size, num_layers=num_layers, batch_first=True)
         self.dropout = nn.Dropout(dropout)
@@ -591,52 +617,48 @@ class GRURegressor(nn.Module):
         self.fc2 = nn.Linear(dense_size, 1)
 
     def forward(self, x):
-        out, _ = self.gru(x)          # (batch, window, hidden)
-        h = self.dropout(out[:, -1])  # hidden langkah terakhir
+        out, _ = self.gru(x)
+        h = self.dropout(out[:, -1, :])      # hidden state langkah terakhir
         return self.fc2(self.relu(self.fc1(h)))
 ```
 
-#### 6.3.6 Training Process & Diagnosis Optimasi [`O`]
+#### 6.3.6 Training Process & Diagnosis Optimasi [O]
 
-- **Training time:** ±**30,71 detik** (12 epoch, CPU).
-- **Computational resource:** CPU (local), PyTorch 2.x.
-- **Jumlah sekuens:** train `38.820`, validation `29.210`; test `29.130` (disiapkan, **tidak** dievaluasi).
-- **Kurva loss:** `results/figures/gru_initial_training_loss.png`.
+**Training time:** 75,14 detik untuk model final (10 epoch). Training awal (64 unit, 12 epoch) 30,71 detik.
 
-| Epoch | Train MSE | Val MSE |
-|---|---|---|
-| 1 | 114.40 | 54.05 |
-| 2 | 69.73 | 44.39 |
-| 3 | 57.18 | 41.92 |
-| 6 | 49.22 | 45.44 |
-| 12 | **42.74** | **47.71** |
+**Computational resource:** CPU lokal (Intel Core i5, 4 thread PyTorch), PyTorch 2.15 (CPU), tanpa GPU.
 
-**Analisis awal:** Loss **turun** dari epoch 1 ke 12 tanpa error (sanity check lolos). Gap train–val melebar pada epoch akhir (indikasi *overfitting* ringan), sehingga tahap Optimization berikutnya perlu *early stopping* dan/atau tuning kapasitas. Model **belum final**; evaluasi pada Test Set 2025 akan dilakukan pada Bab 7.
+**Training history:** `results/figures/gru_final_training_curves.png` (loss dan MAE per epoch) dan `results/figures/gru_optimization_experiments.png` (perbandingan eksperimen).
+
+![Training dan validation loss GRU final](results/figures/gru_final_training_curves.png)
+
+**Analisis Training:**
+- **Overfitting?** Ya. Loss validation terendah di epoch 3 (39,35) lalu naik ke 49,59 di epoch 10, sementara loss train terus turun ke 40,47. Bobot di epoch terbaik yang dipakai.
+- **Sudah converge?** Loss train masih turun pelan, tetapi validation tidak membaik. Semua eksperimen berhenti di sekitar epoch 10–12 lewat early stopping.
+- **Perlu lebih banyak epoch?** Tidak. Menambah epoch hanya menambah overfitting.
+- **Learning rate sesuai?** Ya. 1e-3 cukup, dan scheduler menurunkannya dua kali tanpa memperbaiki validation. Learning rate lebih kecil (E2) tidak lebih baik.
 
 #### 6.3.7 Model Summary
 
-Output `model.summary()` (tersimpan juga di `models/gru_model_summary.txt` dan `results/metrics/gru_model_summary.json`):
-
 ```text
-==============================================================================
-GRURegressor (PyTorch)  -  model.summary()
-==============================================================================
-Input shape   : (batch, window=8, n_features=14)
-Target        : pm25 (ug/m3)  | Loss: MSELoss | Optimizer: Adam
-==============================================================================
-Layer                 Output shape               Param #
-------------------------------------------------------------------------------
-Input                 (batch,8,14)                     0
-GRU(h=64,L=1)         (batch,8,64)                 15360
-Dropout(p=0.10)       (batch,64)                       0
-Linear(64->32)+ReLU   (batch,32)                    2080
-Linear(32->1)         (batch,1)                       33
-==============================================================================
-Total params          : 17,473
-Trainable params      : 17,473
-Non-trainable params  : 0
-==============================================================================
+======================================================================
+GRURegressor (PyTorch) - model.summary()
+======================================================================
+Layer                   Output shape                 Param #
+----------------------------------------------------------------------
+Input                   (batch, 8, 14)                     0
+GRU(h=128, L=1)         (batch, 8, 128)                55296
+Dropout(p=0.10)         (batch, 128)                       0
+Linear(128->32) + ReLU  (batch, 32)                     4128
+Linear(32->1)           (batch, 1)                        33
+======================================================================
+Total params     : 59,457
+Trainable params : 59,457
+Non-trainable    : 0
+======================================================================
 ```
+
+Model final: `models/gru_deep_learning_final.pt`. Ringkasan training: `results/metrics/gru_final_training.json`.
 
 ---
 
@@ -660,64 +682,256 @@ Tabel berikut merangkum hasil evaluasi aktual pada **Validation Set (2024, 29.28
 5. **Interpretabilitas:** Decision Tree unggul dalam transparansi aturan tunggal (`141` daun), sementara XGBoost tetap dapat dianalisis menggunakan *feature importance* (*gain*/*weight*) untuk melihat fitur paling berkontribusi.
 6. **Implikasi untuk Tahap Optimization [O]:** Hasil ini memvalidasi secara empiris keunggulan *gradient boosting* dibandingkan pohon tunggal. Pada tahap **Optimization [O]** berikutnya, XGBoost menjadi kandidat kuat untuk *hyperparameter tuning* lebih lanjut (misal `reg_alpha`, `reg_lambda`, `min_child_weight`, `n_estimators`) serta dibandingkan dengan model Deep Learning (**GRU**) sebelum evaluasi final pada Test Set (2025).
 
+### 6.5 Ringkasan Tiga Model di Validation Set (sebelum test)
+
+| Model | MAE (µg/m³) | RMSE (µg/m³) | R² |
+|---|---|---|---|
+| Decision Tree (tuned) | 4.0133 | 7.3607 | 0.1452 |
+| XGBoost (tuned) | 3.6708 | 6.2920 | 0.3754 |
+| **GRU (final, E6)** | **3.5522** | **6.2731** | **0.3800** |
+
+GRU sudah paling baik di validation pada ketiga metrik sebelum test set dibuka, walaupun selisihnya dengan XGBoost kecil. Skor GRU memakai epoch dan konfigurasi yang dipilih dari validation, jadi sedikit optimis. Penilaian jujurnya ada di Bab 7.
+
+
 ---
 
 ## 7. EVALUATION [P]
 
-> **Status:** Evaluasi akhir pada **Test Set (2025)** belum dilakukan (test set masih terkunci). Sub-bab 7.1–7.5 akan diisi setelah model final dipilih dan dievaluasi pada tahap Predict & Evaluate [P].
+Semua hasil di bab ini berasal dari `notebooks/06_final_evaluation.ipynb`. Test set 2025 hanya dipakai di notebook itu. Prediksi test dihitung **sekali** untuk ketiga model (tanpa mengubah model berdasarkan test), lalu dipakai ulang di semua tabel dan grafik.
 
 ### 7.1 Metrik Evaluasi
 
-Tugas ini adalah **regresi**, sehingga metrik yang direncanakan: **MAE**, **RMSE**, **R²**, dan (opsional) **MAPE**. Justifikasi pemilihan metrik akan ditulis setelah evaluasi akhir.
+Tugasnya **regresi**, sehingga dipakai:
+
+- **MAE (µg/m³):** rata-rata selisih absolut. Mudah dibaca dan tidak terlalu terpengaruh lonjakan ekstrem. **Metrik utama.**
+- **RMSE (µg/m³):** selisih dikuadratkan dulu, sehingga kesalahan besar saat asap tebal lebih terasa. Sejalan dengan loss MSE dan relevan karena kasus ekstrem paling penting bagi kesehatan.
+- **R²:** proporsi variasi PM2.5 yang dijelaskan model. 0 sama dengan menebak rata-rata, negatif berarti lebih buruk dari rata-rata.
+
+**Justifikasi:** Objective di Bab 3.2 adalah meminimalkan MSE, sehingga RMSE selaras dengan objective, sedangkan MAE memberi gambaran kesalahan tipikal. Satu metrik saja tidak cukup karena MAE bisa kelihatan kecil walau model gagal di kasus ekstrem. MAPE tidak dipakai karena banyak nilai PM2.5 kecil sehingga persentase errornya tidak stabil. Karena ini regresi, confusion matrix biasa tidak ada, jadi PM2.5 dikelompokkan ke kategori kualitas udara (batas US EPA) untuk membuat confusion matrix kategori.
 
 ### 7.2 Hasil Evaluasi Model (pada Test Set)
 
-_(Akan diisi: hasil MAE/RMSE/R² ketiga model pada test set 2025.)_
+> Ketiga model dibandingkan pada **29.130 baris yang sama** (baris yang punya window 8 langkah, syarat GRU). Decision Tree dan XGBoost di semua 29.200 baris: MAE `4.9535` / `4.6370`, RMSE `11.2411` / `11.1030`.
+
+| Model | MAE | RMSE | R² |
+|---|---|---|---|
+| Decision Tree (tuned) | 4.9575 | 11.2518 | 0.2424 |
+| XGBoost (tuned) | 4.6398 | 11.1135 | 0.2609 |
+| **GRU (final)** | **4.5767** | **10.6492** | **0.3213** |
+
+![Aktual vs prediksi](results/figures/test_actual_vs_predicted.png)
 
 #### 7.2.1 Model 1 — Baseline (Decision Tree Regressor)
-_(Akan diisi.)_
+
+```
+- MAE : 4.9575 µg/m³
+- RMSE: 11.2518 µg/m³
+- R²  : 0.2424
+- Akurasi kategori kualitas udara: 84,7%
+```
+
+Confusion matrix kategori ada di gambar bawah (`results/figures/test_confusion_matrix_aqi.png`). Decision Tree satu-satunya yang menebak sebagian kategori "Tidak sehat" dengan benar (33 dari 200).
 
 #### 7.2.2 Model 2 — Advanced (XGBoost Regressor)
-_(Akan diisi.)_
+
+```
+- MAE : 4.6398 µg/m³
+- RMSE: 11.1135 µg/m³
+- R²  : 0.2609
+- Akurasi kategori kualitas udara: 85,6%
+```
+
+Joblib XGBoost dari Colab tidak bisa dibuka di PC lokal, jadi model dilatih ulang dari `best_params` hasil tuning (data train yang sama). **Feature importance** (`results/figures/test_feature_importance.png`): `latitude` dan `longitude` paling tinggi, lalu fitur aktivitas api dan angin.
+
+![Feature importance](results/figures/test_feature_importance.png)
 
 #### 7.2.3 Model 3 — Deep Learning (GRU)
-_(Akan diisi.)_
+
+```
+- MAE : 4.5767 µg/m³
+- RMSE: 10.6492 µg/m³
+- R²  : 0.3213
+- Akurasi kategori kualitas udara: 84,6%
+```
+
+Training history sudah ada di Bab 6.3.6. GRU paling banyak menebak kategori "Tidak sehat bagi kelompok sensitif" dengan benar (126 dari 493), lebih baik dari Decision Tree (37) dan XGBoost (25).
+
+![Confusion matrix kategori](results/figures/test_confusion_matrix_aqi.png)
+
+**Contoh prediksi test (GRU, UTC; PM2.5 dalam µg/m³):**
+
+| Waktu | Titik grid | Aktual | Decision Tree | XGBoost | GRU | Keterangan |
+|---|---|---|---|---|---|---|
+| 2025-02-09 09:00 | (37.00, -119.25) | 5.7 | 5.5 | 6.9 | 4.9 | benar |
+| 2025-12-31 18:00 | (39.00, -120.00) | 5.3 | 4.7 | 4.8 | 5.2 | benar |
+| 2025-04-10 15:00 | (34.75, -120.00) | 6.2 | 6.1 | 7.0 | 7.2 | benar |
+| 2025-06-07 00:00 | (39.25, -123.00) | 7.2 | 6.1 | 6.7 | 6.0 | benar |
+| 2025-03-24 00:00 | (34.75, -120.00) | 7.6 | 5.0 | 5.5 | 8.7 | benar |
+| 2025-01-10 00:00 | (34.00, -118.25) | 328.8 | 13.7 | 24.4 | 36.3 | **salah jauh** (hotspot 0) |
+| 2025-08-05 09:00 | (34.75, -120.00) | 281.3 | 56.2 | 39.7 | 36.7 | **salah jauh** |
+| 2025-08-04 12:00 | (34.75, -120.00) | 271.0 | 18.1 | 26.5 | 37.9 | **salah jauh** |
+| 2025-08-04 15:00 | (34.75, -120.00) | 258.9 | 18.1 | 30.9 | 38.0 | **salah jauh** (hotspot 0) |
+| 2025-08-03 12:00 | (34.75, -120.00) | 253.3 | 18.1 | 16.4 | 31.8 | **salah jauh** |
 
 ### 7.3 Perbandingan Ketiga Model
 
-_(Akan diisi: tabel perbandingan ketiga model + visualisasi.)_
+Waktu training adalah waktu fit ulang di PC ini (CPU yang sama), kecuali GRU yang diambil dari training model final. Waktu inferensi adalah waktu memprediksi seluruh data test (rata-rata 3 kali jalan).
+
+| Model | MAE | RMSE | R² | Training Time | Inference Time (test) | Ukuran model |
+|---|---|---|---|---|---|---|
+| Baseline (Decision Tree) | 4.9575 | 11.2518 | 0.2424 | 0,47 dtk | 0,028 dtk (≈1 ms/1000 baris) | 369 daun |
+| Advanced (XGBoost) | 4.6398 | 11.1135 | 0.2609 | 3,25 dtk | 0,054 dtk (≈2 ms/1000 baris) | 138 pohon |
+| **Deep Learning (GRU)** | **4.5767** | **10.6492** | **0.3213** | 75,14 dtk | 0,444 dtk (≈15 ms/1000 baris) | 59.457 parameter |
+
+![Perbandingan tiga model](results/figures/test_model_comparison.png)
 
 ### 7.4 Analisis Hasil
 
-_(Akan diisi: model terbaik, trade-off performa vs kompleksitas vs waktu, error analysis, overfitting/underfitting, serta kesesuaian inductive bias.)_
+1. **Model terbaik:** GRU (MAE 4,577, RMSE 10,649, R² 0,321), diikuti XGBoost dan Decision Tree. Selisih GRU dengan XGBoost di MAE hanya 0,06, di RMSE lebih jelas (0,46). GRU juga yang terbaik di validation (Bab 6.5), jadi hasilnya konsisten di dua periode.
+
+2. **Perbandingan dengan baseline:** XGBoost menurunkan MAE sekitar 6,4% dan GRU sekitar 7,7% dibanding Decision Tree. R² naik dari 0,242 menjadi 0,261 (XGBoost) dan 0,321 (GRU). Peningkatannya nyata tetapi tidak besar.
+
+3. **Trade-off:** Decision Tree paling cepat dan mudah dijelaskan tetapi paling lemah. XGBoost melatih sekitar 23 kali lebih cepat dan inferensinya sekitar 8 kali lebih cepat daripada GRU dengan skor yang selisihnya kecil, sehingga XGBoost adalah alternatif praktis. GRU dipilih sebagai model terbaik karena unggul di validation dan test pada ketiga metrik.
+
+4. **Error analysis:**
+   - Saat PM2.5 ≤ 12 µg/m³ (78% data test), error kecil (MAE 2,75 sampai 3,22) dan model cenderung menebak sedikit terlalu tinggi.
+   - Pada tingkat PM2.5 yang lebih tinggi, ketiganya menebak terlalu rendah:
+
+   | Tingkat PM2.5 aktual | Jumlah | MAE DT / XGB / GRU | Rata-rata (prediksi − aktual) DT / XGB / GRU |
+   |---|---|---|---|
+   | ≤ 12 | 22.703 | 3,22 / 3,06 / 2,75 | +1,8 / +2,1 / +1,0 |
+   | 12 – 35,4 | 5.686 | 7,61 / 6,14 / 7,52 | −2,7 / −3,5 / −3,2 |
+   | 35,4 – 55,4 | 493 | 18,67 / 19,66 / 17,64 | −16,9 / −19,6 / −17,6 |
+   | > 55,4 | 248 | 75,94 / 84,96 / 78,66 | −74,3 / −85,0 / −78,7 |
+
+   - Baris dengan PM2.5 > 55,4 hanya 0,85% data tetapi dari perkiraan kasar menyumbang sekitar separuh atau lebih dari total kuadrat error.
+   - Confusion matrix kategori: akurasi 84,6% sampai 85,6%, tetapi hampir semuanya dari kategori "Baik". Kategori "Sangat tidak sehat" tidak pernah tertebak benar (0 dari 48 untuk ketiga model). Untuk peringatan kualitas udara, model belum bisa diandalkan menangkap episode asap tebal.
+   - Error terbesar ada di grid (34.00, -118.25) dan pada bulan Agustus–September. Beberapa error terbesar terjadi pada jam yang `hotspot_count`-nya 0, jadi satelit MODIS tidak menangkap api pada jam itu padahal asapnya tebal.
+
+   ![Periode PM2.5 tertinggi](results/figures/test_peak_episode.png)
+
+5. **Overfitting/Underfitting & Generalization Gap:**
+
+   | Model | MAE train / val / test | RMSE train / val / test | R² train / val / test |
+   |---|---|---|---|
+   | Decision Tree | 3,68 / 4,01 / 4,96 | 6,43 / 7,36 / 11,25 | 0,553 / 0,145 / 0,242 |
+   | XGBoost | 3,43 / 3,66 / 4,64 | 6,08 / 6,29 / 11,11 | 0,601 / 0,375 / 0,261 |
+   | GRU | 3,80 / 3,55 / 4,58 | 7,28 / 6,27 / 10,65 | 0,428 / 0,380 / 0,321 |
+
+   Gap train–validation kecil. Lompatan terbesar adalah dari validation ke test, karena data 2025 lebih ekstrem (std PM2.5: train 9,63, validation 7,96, test 12,92; puncak 328,8 µg/m³ lebih tinggi dari maksimum train 236,6). Jadi turunnya skor di test bukan semata overfitting, melainkan pergeseran distribusi. Decision Tree dan XGBoost overfit ringan, sedangkan GRU cenderung underfit ringan (MAE train 3,80 lebih besar dari validation 3,55, karena epoch 3 diambil lebih awal dan validation 2024 lebih tenang).
+
+6. **Kesesuaian inductive bias:**
+   - GRU memang dirancang untuk urutan waktu dan hasilnya terbaik, jadi asumsi itu cukup cocok. Namun keuntungannya kecil karena pohon sudah diberi fitur lag dan rolling 24 jam yang memuat informasi riwayat serupa.
+   - Pohon (prediksi konstan per daun, tidak bisa melampaui nilai yang ada di train) maupun GRU yang dilatih dengan MSE sama-sama "menarik" prediksi ke tengah pada puncak PM2.5.
+   - Fitur terpenting ketiganya `latitude` dan `longitude`, yaitu level dasar tiap titik grid, lalu aktivitas api dan angin sebagai penyesuaian.
+
+7. **Ablasi fitur kebakaran (Goals 3.3 poin 5):** XGBoost dengan hyperparameter sama dilatih tanpa 20 fitur kebakaran (kolom `hotspot` dan `frp`), dinilai di validation:
+
+   | Fitur | MAE | RMSE | R² |
+   |---|---|---|---|
+   | Semua 55 fitur | 3.662 | 6.292 | 0.375 |
+   | Tanpa 20 fitur kebakaran (35 fitur) | 3.587 | 6.299 | 0.374 |
+
+   Skornya hampir sama, bahkan di baris yang ada hotspot-nya model tanpa fitur kebakaran lebih baik (MAE 4,40 vs 5,14). Satu kali jalan dengan satu model, jadi belum pasti, tetapi **tidak ada bukti bahwa fitur hotspot dan FRP MODIS menambah skor** di data ini. Kemungkinan penyebabnya: hotspot dipetakan ke 10 titik grid yang berjauhan (api belum tentu dekat titik ukur), dan satelit hanya lewat beberapa kali sehari.
 
 ### 7.5 Umpan Balik Lifecycle (Iterasi L → M → O)
 
-_(Akan diisi: minimal satu iterasi perbaikan berdasarkan hasil evaluasi.)_
+| Temuan dari Evaluasi [P] | Tahap yang Diperbaiki | Tindakan | Dampak pada Metrik |
+|---|---|---|---|
+| Semua model menebak jauh terlalu rendah saat PM2.5 tinggi. Di train, PM2.5 > 35,4 hanya 2,2% (validation 1,3%), jadi model hampir tidak melihat episode asap tebal | **[O]** optimasi (data latih) | Latih ulang ketiga model dengan **train + validation (2022-09 s.d. 2024)**, hyperparameter tetap, GRU 3 epoch seperti model final | Decision Tree dan XGBoost membaik, GRU hampir tidak berubah (tabel di bawah) |
+
+| Model | RMSE eval 1 → iterasi | MAE eval 1 → iterasi | R² eval 1 → iterasi | Bias di PM2.5 > 55,4 |
+|---|---|---|---|---|
+| Decision Tree | 11,252 → 11,020 | 4,958 → 4,786 | 0,242 → 0,273 | −74 → −66 |
+| XGBoost | 11,114 → 10,685 | 4,640 → 4,376 | 0,261 → 0,317 | −85 → −78 |
+| GRU | 10,649 → 10,693 | 4,577 → 4,502 | 0,321 → 0,316 | −79 → −81 |
+
+- Menambah data 2024 membantu model berbasis pohon. GRU hampir tidak berubah (MAE turun 0,07, RMSE naik 0,04).
+- Setelah iterasi, XGBoost dan GRU hampir sama di RMSE (10,685 vs 10,693) dan XGBoost lebih baik di MAE. Selisih 0,008 terlalu kecil untuk menyebut satu lebih baik.
+- Menebak terlalu rendah di PM2.5 tinggi hanya sedikit membaik, jadi masalahnya bukan cuma kurang data. Penyebab lain: hotspot tidak terdeteksi di jam puncak, dan loss MSE tidak memberi bobot khusus pada kejadian langka.
+- **Catatan jujur:** ini kedua kalinya test set dipakai, dan setelah model ikut belajar dari 2024 tidak ada validation yang bersih lagi. Karena itu hasil utama laporan tetap **evaluasi pertama** (Bab 7.2 sampai 7.4), dan hasil iterasi dicatat sebagai perbandingan transparan (`results/metrics/final_test_iteration_train_val.json`).
 
 ---
 
 ## 8. CONCLUSION
 
-> **Status:** Akan diisi setelah evaluasi akhir (Bab 7).
-
 ### 8.1 Kesimpulan Utama
-_(Akan diisi: model terbaik, alasan, dan pencapaian goals di Bab 3.3.)_
+
+**Model Terbaik:** **GRU** (MAE 4,577, RMSE 10,649, R² 0,321 di test 2025).
+
+**Alasan:**
+1. Terbaik di validation 2024 dan test 2025 pada ketiga metrik, jadi konsisten di dua periode.
+2. Sudah unggul di validation sebelum test dibuka, sehingga bukan hasil memilih dari test.
+3. Sesuai sifat data, yaitu urutan waktu api dan angin, dan membaca riwayat 24 jam tanpa fitur lag buatan.
+
+Selisih dengan XGBoost kecil dan GRU jauh lebih mahal (training sekitar 23 kali, inferensi sekitar 8 kali), sehingga XGBoost adalah alternatif praktis. Model GRU inilah yang dipakai di aplikasi demo (Bab 10.4).
+
+**Pencapaian Goals (Bab 3.3):**
+
+| Goal | Status | Catatan |
+|---|---|---|
+| 1. Mengintegrasikan data FIRMS dengan PM2.5 dan atmosfer | Tercapai | FIRMS MODIS dan Open-Meteo CAMS + ERA5, 97.440 baris grid-waktu |
+| 2. Dataset tabular selaras lokasi dan waktu | Tercapai | 55 fitur, split kronologis, tanpa lag PM2.5 |
+| 3. Mengembangkan tiga model regresi | Tercapai | Decision Tree, XGBoost, GRU |
+| 4. Membandingkan ketiga model (MAE, RMSE, R²) di test | Tercapai | GRU terbaik tipis |
+| 5. Apakah fitur kebakaran meningkatkan performa | **Tidak terbukti** | Ablasi: skor hampir sama tanpa fitur kebakaran |
+| 6. Dokumentasi, kode, dan demo yang bisa dijalankan ulang | Tercapai | Notebook 01 sampai 06, `src/`, `app/` |
 
 ### 8.2 Key Insights
-_(Akan diisi: insight dari data dan insight dari modeling.)_
+
+**Insight dari Data:**
+- PM2.5 sangat miring ke kanan: rata-rata 8,94, median 6,50, maksimum 328,80 µg/m³. Episode ekstrem jarang tetapi dominan pada error.
+- Hanya sekitar 7% periode grid-waktu yang punya hotspot aktif.
+- Data 2025 lebih ekstrem dari train (std 12,92 vs 9,63), sehingga skor test turun untuk semua model.
+
+**Insight dari Modeling:**
+- Level dasar tiap titik grid (`latitude`, `longitude`) paling menentukan prediksi.
+- Fitur kebakaran dari MODIS tidak terbukti menambah skor.
+- Semua model menebak terlalu rendah pada PM2.5 tinggi, jadi belum layak sebagai sistem peringatan.
+- Menambah data tahun terbaru membantu model pohon, tetapi tidak untuk GRU.
 
 ### 8.3 Ringkasan per Tahap Lifecycle
-_(Akan diisi: ringkasan L → M → O → P.)_
+
+| Tahap | Keputusan Kunci | Pelajaran |
+|-------|-----------------|-----------|
+| **L** – Learning Problem | Regresi PM2.5 dari data FIRMS + CAMS/ERA5; split kronologis; tanpa lag PM2.5 | Split kronologis wajib untuk data deret waktu, dan distribusi test bisa bergeser |
+| **M** – Model Design | Decision Tree, XGBoost, GRU dengan inductive bias berbeda | Model yang lebih kompleks tidak selalu jauh lebih baik, dan fitur lag membuat pohon sebanding dengan GRU |
+| **O** – Optimization | Random Search + CV kronologis (pohon), 6 eksperimen dan early stopping (GRU) | Early stopping penting karena GRU overfit setelah epoch 3 |
+| **P** – Predict & Evaluate | MAE, RMSE, R² di test; error analysis; satu iterasi train + validation | Metrik rata-rata menyembunyikan kegagalan di kasus ekstrem, jadi analisis per tingkat PM2.5 perlu |
 
 ### 8.4 Kontribusi Proyek
-_(Akan diisi: manfaat praktis, kontribusi terhadap SDG 3 Target 3.9, dan pembelajaran yang didapat.)_
+
+**Manfaat praktis:** Pipeline dan model ini dapat menjadi dasar untuk memahami faktor yang memengaruhi PM2.5 saat kebakaran, dan aplikasi demo membantu mengeksplorasi skenario what-if (misalnya aktivitas api naik atau angin tenang).
+
+**Kontribusi terhadap SDGs:** Mendukung SDG 3 Target 3.9 secara tidak langsung, yaitu lewat pemahaman faktor pencemaran udara akibat kebakaran. Kontribusinya terbatas: model belum akurat pada episode asap tebal, cakupan hanya 10 titik di California, dan PM2.5 berasal dari reanalysis, jadi bukan pengganti pemantauan resmi.
+
+**Pembelajaran yang didapat:** merancang split tanpa kebocoran waktu, membandingkan model dengan inductive bias berbeda, membaca hasil secara jujur (termasuk hasil negatif pada fitur kebakaran), serta membangun demo yang bisa dijalankan siapa saja.
 
 ---
 
 ## 9. FUTURE WORK (Opsional)
 
-_(Akan diisi: saran pengembangan pada aspek Data, Model, Deployment, dan Optimization.)_
+**Data:**
+- [x] Mengumpulkan lebih banyak data (tambah tahun dan titik grid)
+- [x] Menambah variasi data (AOD, hotspot VIIRS, PM2.5 dari sensor lapangan)
+- [x] Feature engineering lebih lanjut (jarak hotspot ke titik ukur, arah angin dari sumber api)
+
+**Model:**
+- [x] Loss atau bobot sampel yang menekankan episode PM2.5 tinggi, atau target ditransformasi (log)
+- [x] Hyperparameter tuning lebih ekstensif (ruang pencarian XGBoost diperlebar karena beberapa parameter mepet batas; GRU dengan beberapa seed)
+- [x] Ensemble methods (gabungan GRU dan XGBoost)
+- [ ] Transfer learning dengan model yang lebih besar
+
+**Deployment:**
+- [ ] Membuat API (Flask/FastAPI)
+- [x] Membuat web application (Streamlit): sudah ada di `app/` (Bab 10.4)
+- [ ] Containerization dengan Docker
+- [x] Deploy ke cloud (Streamlit Community Cloud)
+
+**Optimization:**
+- [ ] Model compression (pruning, quantization)
+- [x] Improving inference speed (aplikasi sudah memakai GRU versi numpy tanpa PyTorch)
+- [ ] Reducing model size
 
 ---
 
@@ -727,95 +941,192 @@ _(Akan diisi: saran pengembangan pada aspek Data, Model, Deployment, dan Optimiz
 
 **Link Repository:** https://github.com/Achmad-Wildan-M/wildfire-pm25-prediction
 
-Struktur repositori saat ini:
-
 ```text
 wildfire-pm25-prediction/
+├── app/
+│   ├── streamlit_app.py                  # aplikasi demo (Streamlit)
+│   ├── inference.py                      # fitur + prediksi tiga model
+│   └── requirements.txt                  # dependensi ringan untuk deploy
 ├── data/
 │   ├── raw/
 │   │   ├── california_firms_hotspots_real.csv
 │   │   └── california_cams_era5_real.csv
 │   └── processed/
 │       ├── train.csv, val.csv, test.csv
-│       ├── tabular_scaler.joblib
-│       ├── gru_scaler.joblib
+│       ├── tabular_scaler.joblib, gru_scaler.joblib
 │       └── feature_names.json
 ├── models/
 │   ├── baseline_decision_tree.joblib
 │   ├── baseline_decision_tree_tuned.joblib
 │   ├── advanced_xgboost.joblib
 │   ├── advanced_xgboost_tuned.joblib
-│   └── gru_deep_learning_design.pt
+│   ├── advanced_xgboost_tuned.json
+│   ├── gru_deep_learning_design.pt
+│   ├── gru_deep_learning_final.pt
+│   └── gru_final_weights.npz
 ├── notebooks/
-│   ├── 01_learning_problem_and_data_preparation.ipynb
-│   ├── 03_model_design_baseline_ml.ipynb
-│   ├── 03_model_design_advanced_ml.ipynb
-│   ├── 04_deep_learning_design.ipynb
-│   ├── 04_tuning_baseline_ml.ipynb
-│   └── 04_tuning_advanced_ml.ipynb
+│   ├── 01_learning_problem_and_data_preparation.ipynb   # [L] EDA + data preparation
+│   ├── 03_model_design_baseline_ml.ipynb                # [M]
+│   ├── 03_model_design_advanced_ml.ipynb                # [M]
+│   ├── 04_tuning_baseline_ml.ipynb                      # [O]
+│   ├── 04_tuning_advanced_ml.ipynb                      # [O]
+│   ├── 04_deep_learning_design.ipynb                    # [M]
+│   ├── 05_deep_learning_optimization.ipynb              # [O]
+│   └── 06_final_evaluation.ipynb                        # [P]
 ├── results/
-│   ├── figures/
-│   │   ├── pm25_distribution_aqi.png
-│   │   ├── firms_frp_vs_pm25.png
-│   │   ├── meteorological_correlation_heatmap.png
-│   │   ├── california_spatiotemporal_wildfire_pm25.png
-│   │   ├── baseline_tuning_comparison.png
-│   │   ├── advanced_design_diagnostics.png
-│   │   ├── advanced_tuning_comparison.png
-│   │   └── gru_initial_training_loss.png
-│   └── metrics/
-│       ├── baseline_metrics.json
-│       ├── baseline_tuning_metrics.json
-│       ├── advanced_metrics.json
-│       ├── advanced_tuning_metrics.json
-│       ├── gru_deep_learning_design_initial.json
-│       ├── gru_training_history_initial.json
-│       └── gru_model_summary.json
+│   ├── figures/   # EDA, tuning, kurva training GRU, grafik evaluasi test
+│   └── metrics/   # *_metrics.json, gru_final_training.json, final_test_evaluation.json, ...
 ├── src/
 │   ├── download_real_data.py
 │   ├── data_preprocessing.py
 │   ├── feature_engineering.py
-│   └── verify_data.py
+│   ├── verify_data.py
+│   └── export_gru_numpy.py
 ├── .gitignore
 ├── requirements.txt
 └── README.md
 ```
 
+Catatan: notebook EDA dan data preparation digabung dalam satu notebook (`01_...`), berbeda dari saran struktur template yang memisahkannya.
+
 ### 10.2 Environment & Dependencies
 
-- **Python:** 3.13 (environment pengembangan saat ini).
-- **Library utama:** lihat `requirements.txt` (numpy, pandas, scikit-learn, torch, xgboost, matplotlib, seaborn, xarray, netCDF4, cdsapi, joblib, tqdm, jupyter).
+**Python Version:** 3.13
+
+**Main Libraries & Versions** (versi yang dipakai menjalankan notebook 05, 06, dan aplikasi demo):
+```
+numpy==2.5.4
+pandas==3.0.6
+scikit-learn==1.9.1
+matplotlib==3.11.2
+seaborn==0.13.2
+xgboost==3.4.1
+torch==2.15.0 (CPU)
+streamlit==1.68.0
+```
+`requirements.txt` memakai batas minimum (`>=`) supaya fleksibel. Notebook `03_model_design_advanced_ml` dan `04_tuning_advanced_ml` pertama kali dijalankan di Google Colab, dan hasilnya di PC lokal sedikit berbeda (lihat catatan di Bab 6.2).
 
 ### 10.3 Reproducibility Checklist
 
-- [x] Random seed ditetapkan (`random_state=42` / `torch.manual_seed(42)`).
-- [x] Notebook dapat dijalankan ulang dari awal sampai akhir.
-- [x] Test set (2025) tidak dipakai saat training/tuning.
-- [x] Versi library tercatat (`requirements.txt`).
+- [x] Random seed ditetapkan (`random_state=42`, `torch.manual_seed(42)`, `np.random.seed(42)`)
+- [x] Notebook dapat dijalankan ulang dari awal sampai akhir (dari root proyek maupun dari folder `notebooks/`)
+- [x] Test set tidak dipakai saat training/tuning (hanya di `06_final_evaluation`; iterasi 7.5 dicatat sebagai evaluasi kedua)
+- [x] Versi library tercatat (Bab 10.2)
+
+**Cara menjalankan ulang:**
+```bash
+pip install -r requirements.txt
+python src/verify_data.py                      # cek data olahan
+jupyter nbconvert --to notebook --execute --inplace notebooks/05_deep_learning_optimization.ipynb
+jupyter nbconvert --to notebook --execute --inplace notebooks/06_final_evaluation.ipynb
+```
+
+### 10.4 Aplikasi Demo (Streamlit)
+
+Aplikasi `app/streamlit_app.py` mendemokan **model terbaik (GRU)** dan membandingkannya dengan XGBoost dan Decision Tree.
+
+**Cara memakai:**
+1. Pilih **contoh siap pakai** dari data test 2025 (puncak PM2.5 Los Angeles, episode Agustus 2025, hari bersih, dan lainnya), atau pilih sendiri titik grid, tanggal, dan jam.
+2. Lihat riwayat 24 jam terakhir (8 langkah × 3 jam).
+3. Coba **skenario cepat** (api naik, tanpa api, angin tenang, cuaca panas dan kering), atau centang "Ubah nilai riwayat secara manual" dan edit tabelnya.
+4. Lihat prediksi PM2.5 tiga model, kategori kualitas udara, dan nilai aktual (jika data tidak diubah).
+
+**Menjalankan lokal:**
+```bash
+pip install -r app/requirements.txt
+streamlit run app/streamlit_app.py
+```
+
+**Deploy ke Streamlit Community Cloud:** buka https://share.streamlit.io, login dengan GitHub, pilih repository ini, branch `main`, dan *Main file path* `app/streamlit_app.py`. Dependensi dibaca dari `app/requirements.txt`. Setelah jadi, tempel URL-nya di bagian **INFORMASI PROYEK**.
+
+**Mengapa GRU:** model terbaik di validation dan test pada ketiga metrik, dan sudah unggul di validation sebelum test dibuka (Bab 8.1). Di aplikasi, GRU dijalankan dengan numpy dari bobot yang sama (`models/gru_final_weights.npz`, selisih dengan PyTorch di bawah 1e-5), sehingga tidak perlu memasang PyTorch.
 
 ---
 
 ## 11. TIMELINE PENGERJAAN (6 MINGGU)
 
-_(Akan diisi: tabel timeline per minggu mengikuti dokumen EAS / `Panduan_Tahapan_6_Minggu.md`.)_
+Pengerjaan mengikuti urutan lifecycle L → M → O → P dengan satu iterasi perbaikan.
+
+| Minggu | Fokus Lifecycle | Aktivitas | Deliverable / Checkpoint | Realisasi pada proyek |
+|--------|-----------------|-----------|--------------------------|----------------------|
+| **1 (Minggu 10)** | **L** – Learning Problem | Ide sendiri selaras satu SDG, dataset, studi literatur, problem statement, target, objective, data (Bab 1–3) | Formulir ide + proposal singkat; **Checkpoint 1** | SDG 3 Target 3.9; data FIRMS + CAMS/ERA5; Bab 1–3 dan Lampiran B terisi |
+| **2 (Minggu 11)** | **L** – Data | Data understanding, EDA, cleaning, transformasi, splitting (Bab 4–5) | Notebook data preparation + repo GitHub | `01_learning_problem_and_data_preparation.ipynb`; split kronologis 2022–2023 / 2024 / 2025 |
+| **3 (Minggu 12)** | **M** – Model Design | Latih baseline dan advanced; hypothesis space dan inductive bias (Bab 6.1–6.2) | Hasil baseline dan advanced di validation; **Checkpoint 2** | `03_model_design_baseline_ml`, `03_model_design_advanced_ml` |
+| **4 (Minggu 13)** | **M → O** | Tuning Model 2; desain Model 3 dan training pertama (Bab 6.2.4, 6.3.1–6.3.5) | Model DL berjalan end-to-end | `04_tuning_baseline_ml`, `04_tuning_advanced_ml`, `04_deep_learning_design` |
+| **5 (Minggu 14)** | **O** – Optimization | Optimasi Model 3: eksperimen, plot loss/metrik, diagnosis (Bab 6.3.4–6.3.7) | Model DL terlatih (≥10 epoch) + tabel eksperimen; **Checkpoint 3** | `05_deep_learning_optimization` (6 eksperimen, model final) |
+| **6 (Minggu 15)** | **P** – Predict & Evaluate | Evaluasi test, perbandingan 3 model, error analysis, iterasi, kesimpulan, video, finalisasi repo (Bab 7–10) | Laporan final + GitHub + video + presentasi | `06_final_evaluation`, laporan ini, aplikasi demo `app/`; video dan presentasi dikerjakan terpisah |
 
 ---
 
 ## 12. RUBRIK PENILAIAN (USULAN)
 
-_(Mengikuti dokumen template EAS; bobot dapat disesuaikan dengan kebijakan mata kuliah.)_
+| Komponen | Tahap | Bobot | Pemenuhan pada laporan ini |
+|----------|-------|-------|----------------------------|
+| Orisinalitas ide mahasiswa & keterkaitan dengan SDGs (Bab 2.2) | L | 10% | Bab 2.2, Lampiran A dan B |
+| Problem formulation (target, objective, data), latar belakang & referensi | L | 10% | Bab 2 dan 3 (8 referensi) |
+| Data understanding & data preparation (tanpa data leakage) | L | 10% | Bab 4 dan 5 |
+| Model design: baseline & advanced + justifikasi hypothesis space/inductive bias | M | 15% | Bab 6.1 dan 6.2 |
+| Model deep learning: arsitektur, training ≥10 epoch, plot loss/metric | M + O | 15% | Bab 6.3 |
+| Optimization: tuning hyperparameter, regularisasi, perbandingan eksperimen | O | 10% | Bab 6.1.4, 6.2.4–6.2.5, 6.3.4 |
+| Evaluasi: metrik relevan, perbandingan 3 model, error analysis, iterasi lifecycle | P | 20% | Bab 7 |
+| Reproducibility: GitHub, README, requirements, struktur folder | – | 5% | Bab 10 |
+| Video pembahasan & kualitas penulisan laporan | – | 5% | Link video di bagian informasi proyek |
+| **Total** | | **100%** | |
+
+> Bobot dapat disesuaikan dengan kebijakan mata kuliah.
 
 ---
 
 ## LAMPIRAN A. SDGs SEBAGAI SUMBER IDE
 
-- **SDG yang dipilih:** SDG 3 — Kehidupan Sehat dan Sejahtera.
-- **Target:** Target 3.9 — mengurangi kematian dan penyakit akibat bahan kimia berbahaya serta pencemaran udara, air, dan tanah.
+Referensi resmi: [Transforming our world: the 2030 Agenda for Sustainable Development](https://sdgs.un.org/2030agenda)
 
-_(Detail lampiran mengikuti dokumen template EAS.)_
+**Aturan ide:**
+- Ide **berasal dari mahasiswa**, bukan dari daftar contoh. Contoh hanya inspirasi.
+- Pilih **satu** SDG utama dan sebutkan target yang relevan. **Proyek ini: SDG 3, Target 3.9.**
+- Masalah nyata, spesifik, dan dapat dirumuskan sebagai tugas ML (di sini regresi PM2.5).
+- Dataset tersedia dan cukup untuk tiga model termasuk deep learning (97.370 baris, 55 fitur).
+
+| SDG | Nama (Indonesia) | Contoh arah ide ML (inspirasi) | Dipilih |
+|-----|------------------|--------------------------------|---------|
+| 1 | Tanpa Kemiskinan | Prediksi tingkat kemiskinan wilayah dari data sosial-ekonomi (tabular) | |
+| 2 | Tanpa Kelaparan | Klasifikasi penyakit daun tanaman (image); prediksi hasil panen (tabular) | |
+| **3** | **Kehidupan Sehat dan Sejahtera** | Deteksi penyakit dari data klinis atau citra medis; prediksi risiko diabetes. **Proyek ini: prediksi PM2.5 saat kebakaran hutan (Target 3.9)** | ✅ |
+| 4 | Pendidikan Berkualitas | Prediksi risiko putus studi/performa siswa; analisis ulasan pembelajaran (teks) | |
+| 5 | Kesetaraan Gender | Deteksi ujaran kebencian atau bias gender pada teks | |
+| 6 | Air Bersih dan Sanitasi Layak | Prediksi kelayakan/kualitas air minum (tabular) | |
+| 7 | Energi Bersih dan Terjangkau | Forecasting konsumsi atau produksi energi (time series) | |
+| 8 | Pekerjaan Layak dan Pertumbuhan Ekonomi | Klasifikasi lowongan kerja atau prediksi pengangguran | |
+| 9 | Industri, Inovasi, dan Infrastruktur | Deteksi kerusakan jalan (image); predictive maintenance | |
+| 10 | Berkurangnya Kesenjangan | Pengenalan bahasa isyarat (image); analisis akses layanan publik | |
+| 11 | Kota dan Permukiman yang Berkelanjutan | Prediksi kualitas udara kota; prediksi kepadatan lalu lintas | |
+| 12 | Konsumsi dan Produksi yang Bertanggung Jawab | Klasifikasi jenis sampah (image); prediksi limbah makanan | |
+| 13 | Penanganan Perubahan Iklim | Prediksi curah hujan/suhu; deteksi titik api atau kebakaran hutan | |
+| 14 | Ekosistem Lautan | Klasifikasi spesies ikan; deteksi sampah laut atau kesehatan terumbu karang | |
+| 15 | Ekosistem Daratan | Klasifikasi spesies flora/fauna; deteksi deforestasi dari citra | |
+| 16 | Perdamaian, Keadilan, dan Kelembagaan yang Tangguh | Deteksi hoaks/berita palsu (teks); deteksi fraud | |
+| 17 | Kemitraan untuk Mencapai Tujuan | Sistem rekomendasi kolaborasi/mitra; analisis data terbuka pemerintah | |
 
 ---
 
-## LAMPIRAN B. FORMULIR PENGAJUAN IDE (CHECKPOINT 1)
+## LAMPIRAN B. FORMULIR PENGAJUAN IDE (DIKUMPULKAN PADA CHECKPOINT 1)
 
-_(Mengikuti dokumen template EAS; diisi pada Checkpoint 1.)_
+| Komponen | Isian Mahasiswa |
+|----------|-----------------|
+| Nama / NIM | Achmad Wildan Miftakhudin (244311032), Alfiansyah Wahyu Pratama (244311034), Irham Najib Azimul Qowi (244311045) |
+| Judul ide | Prediksi Konsentrasi PM2.5 pada Wilayah Terdampak Kebakaran Hutan Menggunakan Machine Learning |
+| SDG & target yang dipilih | SDG 3 – Kehidupan Sehat dan Sejahtera; Target 3.9 (mengurangi kematian dan penyakit akibat pencemaran udara) |
+| Masalah nyata yang diangkat | Asap kebakaran hutan menaikkan PM2.5 dan membahayakan kesehatan masyarakat di wilayah terdampak |
+| Tugas ML (Target & jenis tugas) | Regresi: konsentrasi PM2.5 (µg/m³) per 3 jam di 10 titik grid California |
+| Objective & metrik utama | Meminimalkan MSE; metrik MAE (utama), RMSE, dan R² |
+| Dataset (sumber, URL, ukuran, jenis data) | NASA FIRMS MODIS (https://firms.modaps.eosdis.nasa.gov/download/, 34.314 baris) dan Open-Meteo CAMS + ERA5 (https://open-meteo.com, 97.440 baris); tabular deret waktu, 2022-09 s.d. 2025-12 |
+| Rencana tiga model (baseline / advanced / deep learning) | Decision Tree Regressor / XGBoost Regressor / GRU (PyTorch) |
+| Risiko & pertimbangan etika (bias, privasi) | Tidak ada data pribadi. Cakupan terbatas (10 titik di California), PM2.5 dari reanalysis, dan model menebak terlalu rendah di episode ekstrem, jadi tidak untuk keputusan kesehatan |
+| Referensi awal (minimal 2) | Chen & Guestrin (2016) XGBoost; Cho et al. (2014) GRU; Inness et al. (2019) CAMS reanalysis; Giglio et al. (2016) MODIS fire (daftar lengkap di Bab 2.1) |
+
+**Kriteria persetujuan dosen:**
+- [x] Ide berasal dari mahasiswa dan tidak duplikat
+- [x] Selaras jelas dengan satu SDG dan targetnya
+- [x] Dapat dirumuskan sebagai masalah ML dengan target yang jelas
+- [x] Dataset tersedia, legal/etis digunakan, dan cukup besar
+- [x] Layak untuk tiga model termasuk deep learning dalam 6 minggu
