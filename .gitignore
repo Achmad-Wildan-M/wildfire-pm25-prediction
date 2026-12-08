@@ -47,6 +47,7 @@ models/*
 !models/*.joblib
 !models/*.pt
 !models/*.json
+!models/*.npz
 
 # Results & Logs
 results/figures/*
@@ -66,7 +67,6 @@ results/metrics/*
 Thumbs.db
 
 # File lokal (jangan di-push)
-PANDUAN_PRESENTASI_MINGGU_11_12.md
 temp_*.txt
 extracted_*.txt
 
