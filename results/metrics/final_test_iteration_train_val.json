@@ -1,0 +1,44 @@
+{
+  "catatan": "Iterasi lifecycle: model dilatih ulang dengan train+validation, hyperparameter sama, lalu dievaluasi lagi di test (evaluasi kedua).",
+  "test_metrics": {
+    "Decision Tree": {
+      "MAE": 4.785841463816481,
+      "RMSE": 11.019755063231809,
+      "R2": 0.27328559266152963
+    },
+    "XGBoost": {
+      "MAE": 4.375562168606523,
+      "RMSE": 10.68462382793766,
+      "R2": 0.31681494012687006
+    },
+    "GRU": {
+      "MAE": 4.50221340321856,
+      "RMSE": 10.693320957498585,
+      "R2": 0.3157022819136325
+    }
+  },
+  "bias_per_bucket": {
+    "<=12": {
+      "Decision Tree": 1.4774063642071242,
+      "XGBoost": 1.6174505304713684,
+      "GRU": 1.559922391790832
+    },
+    "12-35.4": {
+      "Decision Tree": -1.2602702381768909,
+      "XGBoost": -3.6217649266789427,
+      "GRU": -2.198040424993329
+    },
+    "35.4-55.4": {
+      "Decision Tree": -13.048821817288346,
+      "XGBoost": -17.73916393341931,
+      "GRU": -17.513520742575004
+    },
+    ">55.4": {
+      "Decision Tree": -65.91754834108835,
+      "XGBoost": -77.74950809248033,
+      "GRU": -81.43996634790975
+    }
+  },
+  "gru_training_seconds": 22.431025399999726,
+  "gru_epochs": 3
+}
