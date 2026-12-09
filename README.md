@@ -1026,17 +1026,17 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/06_final_evaluatio
 
 Aplikasi `app/streamlit_app.py` mendemokan **model terbaik (GRU)** dan membandingkannya dengan XGBoost dan Decision Tree.
 
-**Tata letak:** tema terang tetap (`.streamlit/config.toml`) supaya tampilan dan kontras teks sama di semua komputer. Panel kontrol di kiri, banner ringkasan model terbaik di atas, dan empat tab:
-- **Demo prediksi:** kartu konteks (lokasi, waktu, status data, PM2.5 aktual), gauge prediksi GRU, grafik batang tiga model vs aktual, kartu tiap model dengan selisih terhadap aktual, penjelasan otomatis, grafik riwayat 24 jam (api, suhu/kelembapan, angin), peta lokasi, dan tabel data yang bisa diedit.
-- **Kenapa GRU?:** empat alasan pemilihan, grafik MAE/RMSE/R² validation vs test, serta catatan biaya dan keterbatasan.
-- **Hasil evaluasi:** ringkasan skor test dan sub-tab (prediksi vs aktual, confusion matrix, episode puncak, kesalahan per tingkat PM2.5, fitur dan model).
-- **Tentang:** alur proyek, input model, kategori kualitas udara, dan keterbatasan.
+**Tata letak:** tema terang tetap (`.streamlit/config.toml`). Desainnya mengikuti cara AirNow (EPA) melaporkan kualitas udara (angka, kategori, warna, dan pesan kesehatan) serta prinsip *declutter and focus* (satu warna aksen untuk GRU, pembanding abu-abu, tanpa sumbu ganda). Empat tab:
+- **Demo:** kartu prediksi GRU (angka, kategori, pesan kesehatan, skala warna kategori dengan posisi prediksi dan aktual), grafik perbandingan tiga model, enam grafik kecil riwayat 24 jam (hotspot, FRP, angin, suhu, kelembapan, peta), dan tabel data yang bisa diedit.
+- **Perbandingan model:** alasan memilih GRU, skor MAE/RMSE/R² validation vs test, dan catatan.
+- **Evaluasi:** skor GRU di test dan sub-tab (prediksi vs aktual, kategori, episode puncak, kesalahan per tingkat, fitur penting).
+- **Tentang:** alur proyek, input model, kategori kualitas udara, keterbatasan.
 
 **Cara memakai:**
-1. Pilih **contoh siap pakai** dari data test 2025 (hari bersih Chico, kualitas sedang Los Angeles, kebakaran Los Angeles Januari 2025, episode asap Santa Barbara Agustus 2025, puncak PM2.5 Los Angeles), atau pilih sendiri titik grid, tanggal, dan jam.
-2. Lihat prediksi GRU di gauge dan perbandingannya dengan XGBoost, Decision Tree, dan nilai aktual.
-3. Coba **skenario cepat** (api naik, tanpa api, angin tenang, cuaca panas dan kering), atau nyalakan "Ubah nilai riwayat secara manual" dan edit tabel di bawah halaman. Efek perubahan ditampilkan otomatis.
-4. Baca grafik riwayat 24 jam (8 langkah × 3 jam) untuk melihat kenapa prediksinya begitu.
+1. Di sidebar **Pengaturan**, pilih **Contoh kasus** (udara bersih Chico, udara sedang Los Angeles, awal kebakaran Los Angeles Januari 2025, asap tebal Santa Barbara Agustus 2025, puncak tertinggi Los Angeles) atau **Pilih sendiri** lokasi, tanggal, dan jam.
+2. Lihat prediksi GRU dan perbandingannya dengan XGBoost, Decision Tree, dan nilai aktual.
+3. Pilih **Skenario** (api membesar, tanpa api, angin tenang, panas dan kering), atau nyalakan **Edit data manual** dan ubah tabel di bawah halaman.
+4. Baca grafik riwayat 24 jam untuk melihat kenapa prediksinya begitu.
 
 **Menjalankan lokal:**
 ```bash
