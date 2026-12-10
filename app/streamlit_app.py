@@ -6,7 +6,6 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
-from plotly.subplots import make_subplots
 
 APP_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(APP_DIR))
@@ -15,100 +14,71 @@ import inference as inf  # noqa: E402
 ROOT = inf.ROOT
 FIG_DIR = ROOT / "results" / "figures"
 
-st.set_page_config(page_title="Prediksi PM2.5 saat Kebakaran Hutan", page_icon="🔥", layout="wide",
-                   initial_sidebar_state="expanded")
+st.set_page_config(page_title="Prediksi PM2.5 Kebakaran Hutan", page_icon=":material/air:", layout="wide")
 
-# ====================================================================== konstanta tampilan
-INK, MUTED, LINE = "#1F2937", "#6B7280", "#E5E7EB"
-MODEL_COLOR = {"GRU": "#E8590C", "XGBoost": "#2563EB", "Decision Tree": "#64748B", "Aktual": "#111827"}
+# ---------------------------------------------------------------- konstanta tampilan
+INK, MUTED, GRID = "#111827", "#6B7280", "#EEF0F3"
+ACCENT, ACCENT_SOFT, GRAY, SLATE = "#C2410C", "#F3C7A9", "#B6BCC6", "#475569"
 MODELS = ["GRU", "XGBoost", "Decision Tree"]
-# (batas atas, nama, warna utama, warna teks di atas warna utama, warna pucat untuk latar)
+BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
+
+# (batas atas µg/m³, kategori, warna standar AQI EPA, pesan kesehatan singkat)
 AQI = [
-    (12.0, "Baik", "#15803D", "#FFFFFF", "#DCFCE7"),
-    (35.4, "Sedang", "#EAB308", "#1F2937", "#FEF9C3"),
-    (55.4, "Tidak sehat (kelompok sensitif)", "#F97316", "#1F2937", "#FFEDD5"),
-    (150.4, "Tidak sehat", "#DC2626", "#FFFFFF", "#FEE2E2"),
-    (float("inf"), "Sangat tidak sehat", "#9333EA", "#FFFFFF", "#F3E8FF"),
+    (12.0, "Baik", "#00E400", "Kualitas udara baik. Aman untuk aktivitas di luar."),
+    (35.4, "Sedang", "#FFFF00", "Masih dapat diterima. Orang yang sangat sensitif sebaiknya membatasi aktivitas berat di luar."),
+    (55.4, "Tidak sehat untuk kelompok sensitif", "#FF7E00",
+     "Anak, lansia, dan penderita penyakit jantung atau paru sebaiknya mengurangi aktivitas berat di luar."),
+    (150.4, "Tidak sehat", "#FF0000", "Semua orang bisa terdampak. Kurangi aktivitas di luar ruangan."),
+    (float("inf"), "Sangat tidak sehat", "#8F3F97", "Peringatan kesehatan. Hindari aktivitas di luar ruangan."),
 ]
 AREA = {
-    (34.0, -118.25): "Los Angeles", (34.75, -120.0): "Santa Barbara / Central Coast",
-    (36.25, -120.0): "Central Valley (Fresno barat)", (37.0, -119.25): "Kaki Sierra Nevada (Fresno)",
-    (37.75, -122.25): "San Francisco Bay Area", (38.5, -121.5): "Sacramento",
-    (39.0, -120.0): "Lake Tahoe", (39.25, -123.0): "Mendocino", (39.75, -121.5): "Chico / Butte",
-    (40.5, -122.25): "Redding",
+    (34.0, -118.25): "Los Angeles", (34.75, -120.0): "Santa Barbara", (36.25, -120.0): "Central Valley",
+    (37.0, -119.25): "Fresno", (37.75, -122.25): "San Francisco", (38.5, -121.5): "Sacramento",
+    (39.0, -120.0): "Lake Tahoe", (39.25, -123.0): "Mendocino", (39.75, -121.5): "Chico", (40.5, -122.25): "Redding",
 }
 SCENARIOS = {
-    "Tanpa perubahan (data asli)": "Memakai data riwayat apa adanya.",
-    "Aktivitas api naik": "Hotspot ×3 dan kekuatan api (FRP) ×2, minimal ada api aktif di 4 langkah terakhir.",
-    "Tidak ada aktivitas api": "Semua hotspot dan FRP di riwayat dibuat 0.",
-    "Angin tenang": "Kecepatan angin dikalikan 0,3, jadi asap tidak mudah tersebar.",
-    "Cuaca panas dan kering": "Suhu naik 5 °C dan kelembapan turun 20 poin.",
+    "Data asli": "Riwayat dipakai apa adanya.",
+    "Api membesar": "Hotspot ×3 dan FRP ×2, ada api aktif di 4 langkah terakhir.",
+    "Tanpa api": "Semua hotspot dan FRP dibuat 0.",
+    "Angin tenang": "Kecepatan angin ×0,3, asap sulit tersebar.",
+    "Panas dan kering": "Suhu +5 °C, kelembapan −20 poin.",
 }
 SC = list(SCENARIOS.keys())
 
 CSS = f"""
 <style>
-.block-container {{padding-top: 1.4rem; padding-bottom: 3rem; max-width: 1280px;}}
-header[data-testid="stHeader"] {{background: transparent;}}
-html, body, [class*="st-"] {{color: {INK};}}
-.hero {{background: linear-gradient(135deg, #7C2D12 0%, #9A3412 55%, #C2410C 100%); border-radius: 18px;
-  padding: 26px 30px; margin-bottom: 18px; color: #FFFFFF;}}
-.hero-title {{font-size: 2.0rem; font-weight: 800; line-height: 1.2; color: #FFFFFF;}}
-.hero-sub {{font-size: 1.02rem; margin-top: 6px; color: #FFF7ED;}}
-.chips {{margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px;}}
-.chip {{background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.35); color: #FFFFFF;
-  padding: 5px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 600;}}
-.card {{background: #FFFFFF; border: 1px solid {LINE}; border-radius: 14px; padding: 16px 18px;
-  box-shadow: 0 1px 3px rgba(17,24,39,0.06); color: {INK}; height: 100%;}}
-.card-title {{font-size: 0.78rem; letter-spacing: .04em; text-transform: uppercase; color: {MUTED}; font-weight: 700;}}
-.card-value {{font-size: 1.55rem; font-weight: 800; color: {INK}; line-height: 1.25; margin-top: 2px;}}
-.card-note {{font-size: 0.86rem; color: {MUTED}; margin-top: 4px;}}
-.mcard {{background: #FFFFFF; border: 1px solid {LINE}; border-radius: 14px; padding: 14px 18px; color: {INK};
-  box-shadow: 0 1px 3px rgba(17,24,39,0.06);}}
-.mname {{font-weight: 800; font-size: 1.0rem; color: {INK};}}
-.mval {{font-size: 2.1rem; font-weight: 800; line-height: 1.15; color: {INK};}}
-.munit {{font-size: 0.85rem; color: {MUTED}; font-weight: 500;}}
-.badge {{display: inline-block; padding: 3px 11px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;}}
-.err {{font-size: 0.88rem; font-weight: 700; margin-top: 6px;}}
-.note {{border-radius: 12px; padding: 12px 16px; font-size: 0.93rem; line-height: 1.55; color: {INK};}}
-.note-info {{background: #EFF6FF; border: 1px solid #BFDBFE;}}
-.note-warn {{background: #FFFBEB; border: 1px solid #FDE68A;}}
-.note-bad {{background: #FEF2F2; border: 1px solid #FECACA;}}
-.note-ok {{background: #F0FDF4; border: 1px solid #BBF7D0;}}
-.sec {{font-size: 1.25rem; font-weight: 800; color: {INK}; margin: 22px 0 4px 0;}}
-.sec-sub {{color: {MUTED}; font-size: 0.92rem; margin-bottom: 10px;}}
-.step {{display:flex; gap:12px; align-items:flex-start;}}
-.stepno {{background:#E8590C; color:#FFFFFF; width:28px; height:28px; border-radius:50%; display:flex;
-  align-items:center; justify-content:center; font-weight:800; flex:none;}}
-section[data-testid="stSidebar"] {{background: #F9FAFB; border-right: 1px solid {LINE};}}
-section[data-testid="stSidebar"] * {{color: {INK};}}
-div[data-testid="stTabs"] button p {{font-size: 1.0rem; font-weight: 700;}}
+.block-container {{padding-top: 2.2rem; padding-bottom: 3rem; max-width: 1200px;}}
+.kicker {{font-size: 0.88rem; color: {MUTED}; margin-bottom: 0.2rem;}}
+.bignum {{font-size: 3rem; font-weight: 700; line-height: 1.05; color: {INK};}}
+.bignum span {{font-size: 1rem; font-weight: 500; color: {MUTED}; margin-left: 0.35rem;}}
+.cat {{display: flex; align-items: center; gap: 0.5rem; font-weight: 600; color: {INK}; margin-top: 0.5rem;}}
+.sq {{width: 0.85rem; height: 0.85rem; border-radius: 2px; display: inline-block; border: 1px solid rgba(0,0,0,0.2);}}
+.msg {{color: #374151; font-size: 0.95rem; margin-top: 0.3rem;}}
 </style>
 """
 
 
 def H(s: str):
-    """Render HTML satu baris (tanpa spasi indent supaya tidak dianggap code block oleh markdown)."""
     st.markdown(" ".join(line.strip() for line in s.strip().splitlines()), unsafe_allow_html=True)
 
 
 def aqi(pm):
     pm = max(float(pm), 0.0)
-    for limit, name, color, txt, pale in AQI:
+    for limit, name, color, msg in AQI:
         if pm <= limit:
-            return name, color, txt, pale
-    return AQI[-1][1:5]
+            return name, color, msg
+    return AQI[-1][1:]
 
 
-def badge(pm):
-    name, color, txt, _ = aqi(pm)
-    return f'<span class="badge" style="background:{color};color:{txt}">{name}</span>'
+def fmt_time(ts):
+    return f"{ts.day} {BULAN[ts.month - 1]} {ts.year}, {ts:%H:%M} UTC"
 
 
-def plot_layout(fig, height, **kw):
-    margin = kw.pop("margin", dict(l=10, r=10, t=36, b=10))
-    fig.update_layout(height=height, template="plotly_white", paper_bgcolor="#FFFFFF", plot_bgcolor="#FFFFFF",
-                      font=dict(color=INK, size=13), margin=margin, **kw)
+def base(fig, height, **kw):
+    margin = kw.pop("margin", dict(l=8, r=8, t=8, b=8))
+    fig.update_layout(height=height, template="simple_white", paper_bgcolor="rgba(0,0,0,0)",
+                      plot_bgcolor="rgba(0,0,0,0)", font=dict(color=INK, size=12), margin=margin,
+                      showlegend=False, **kw)
     return fig
 
 
@@ -116,13 +86,13 @@ def show(fig):
     st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
 
-# ====================================================================== data dan model
+# ---------------------------------------------------------------- data dan model
 @st.cache_resource(show_spinner="Memuat model...")
 def get_models():
     return inf.load_models()
 
 
-@st.cache_data(show_spinner="Memuat data contoh...")
+@st.cache_data(show_spinner="Memuat data...")
 def get_pool():
     cols = ["timestamp", "latitude", "longitude", "pm25"] + inf.EDITABLE
     df = pd.read_csv(ROOT / "data" / "processed" / "test.csv", usecols=cols, parse_dates=["timestamp"])
@@ -142,11 +112,11 @@ def example_cases():
 
     sb = ok[(ok.latitude == 34.75) & (ok.longitude == -120.0)]
     return {
-        "Hari bersih (PM2.5 rendah)": find(39.75, -121.5, "2025-04-05 12:00"),
-        "Kualitas udara sedang (Los Angeles, Juni 2025)": find(34.0, -118.25, "2025-06-13 06:00"),
-        "Kebakaran Los Angeles (Januari 2025, hotspot banyak)": find(34.0, -118.25, "2025-01-08 21:00"),
-        "Episode asap Agustus 2025 (Santa Barbara)": int(sb["pm25"].idxmax()),
-        "Puncak PM2.5 tertinggi di test (Los Angeles, Januari 2025)": int(ok["pm25"].idxmax()),
+        "Udara bersih (Chico, Apr 2025)": find(39.75, -121.5, "2025-04-05 12:00"),
+        "Udara sedang (Los Angeles, Jun 2025)": find(34.0, -118.25, "2025-06-13 06:00"),
+        "Awal kebakaran (Los Angeles, Jan 2025)": find(34.0, -118.25, "2025-01-08 21:00"),
+        "Asap tebal (Santa Barbara, Agu 2025)": int(sb["pm25"].idxmax()),
+        "Puncak tertinggi (Los Angeles, Jan 2025)": int(ok["pm25"].idxmax()),
     }
 
 
@@ -190,172 +160,151 @@ def apply_scenario(hist, scenario):
     return h
 
 
-# ====================================================================== grafik
-def gauge_fig(v):
-    v = max(float(v), 0.0)
-    axis_max = float(min(max(60.0, np.ceil(v * 1.25 / 10) * 10), 350.0))
-    steps, lo = [], 0.0
-    for limit, _, _, _, pale in AQI:
-        if lo >= axis_max:
+# ---------------------------------------------------------------- grafik
+def scale_fig(pred, actual):
+    """Skala kategori AQI dengan posisi prediksi GRU (segitiga) dan aktual (garis hitam)."""
+    vals = [max(pred, 0.0)] + ([actual] if actual is not None else [])
+    top = float(min(max(60.0, np.ceil(max(vals) * 1.15 / 10) * 10), 350.0))
+    fig = go.Figure()
+    lo = 0.0
+    for limit, _, color, _ in AQI:
+        if lo >= top:
             break
-        steps.append({"range": [lo, min(limit, axis_max)], "color": pale})
+        fig.add_shape(type="rect", x0=lo, x1=min(limit, top), y0=0, y1=1, fillcolor=color, opacity=0.85,
+                      line=dict(width=2, color="#FFFFFF"), layer="below")
         lo = limit
-    _, color, _, _ = aqi(v)
-    fig = go.Figure(go.Indicator(
-        mode="gauge+number", value=v,
-        number={"suffix": " µg/m³", "font": {"size": 40, "color": INK}, "valueformat": ".1f"},
-        gauge={"axis": {"range": [0, axis_max], "tickcolor": MUTED, "tickfont": {"color": INK}},
-               "bar": {"color": color, "thickness": 0.38}, "bgcolor": "#FFFFFF", "borderwidth": 0, "steps": steps}))
-    return plot_layout(fig, 250, margin=dict(l=20, r=20, t=20, b=0))
+    if actual is not None:
+        a = min(actual, top)
+        fig.add_shape(type="line", x0=a, x1=a, y0=-0.2, y1=1.2, line=dict(color=INK, width=3))
+    p = min(max(pred, 0.0), top)
+    fig.add_trace(go.Scatter(x=[p], y=[1.35], mode="markers+text", cliponaxis=False, hoverinfo="skip",
+                             marker=dict(symbol="triangle-down", size=13, color=INK),
+                             text=[f"GRU {pred:.1f}"], textposition="top center", textfont=dict(size=12)))
+    ticks = [t for t in [0, 12, 35.4, 55.4, 150.4] if t <= top] + [top]
+    fig.update_xaxes(range=[0, top], tickvals=ticks, ticktext=[f"{t:g}" for t in ticks], showline=False,
+                     ticks="", tickfont=dict(size=11, color=MUTED))
+    fig.update_yaxes(range=[-0.3, 2.4], visible=False)
+    return base(fig, 105, margin=dict(l=4, r=12, t=4, b=4))
 
 
 def compare_fig(preds, actual):
-    names = MODELS + (["Aktual"] if actual is not None else [])
-    vals = [max(preds[n], 0) for n in MODELS] + ([actual] if actual is not None else [])
-    fig = go.Figure(go.Bar(x=names, y=vals, marker_color=[MODEL_COLOR[n] for n in names],
+    order = MODELS[::-1]
+    vals = [max(preds[m], 0.0) for m in order]
+    fig = go.Figure(go.Bar(y=order, x=vals, orientation="h", width=0.55,
+                           marker_color=[ACCENT if m == "GRU" else GRAY for m in order],
                            text=[f"{v:.1f}" for v in vals], textposition="outside", cliponaxis=False,
-                           textfont=dict(size=14, color=INK), width=0.55))
-    ymax = max(vals) * 1.3 + 4
-    for thr, label in [(12, "Baik / Sedang"), (35.4, "Sedang / Sensitif"), (55.4, "Sensitif / Tidak sehat")]:
-        if thr < ymax * 0.95:
-            fig.add_hline(y=thr, line_dash="dot", line_color="#9CA3AF", line_width=1,
-                          annotation_text=label, annotation_position="top right", annotation_font=dict(size=10, color=MUTED))
-    fig.update_yaxes(title="PM2.5 (µg/m³)", range=[0, ymax], gridcolor="#F3F4F6")
-    fig.update_xaxes(tickfont=dict(size=13, color=INK))
-    return plot_layout(fig, 300, showlegend=False, title=dict(text="Perbandingan prediksi tiga model", font=dict(size=15)))
+                           textfont=dict(size=13, color=INK), hovertemplate="%{y}: %{x:.1f} µg/m³<extra></extra>"))
+    top = max(vals + ([actual] if actual is not None else [])) * 1.18 + 2
+    if actual is not None:
+        fig.add_vline(x=actual, line=dict(color=INK, width=1.5, dash="dash"))
+        fig.add_annotation(x=actual, y=1.0, yref="paper", yanchor="bottom", showarrow=False,
+                           text=f"Aktual {actual:.1f}", font=dict(size=12, color=INK))
+    fig.update_xaxes(range=[0, top], title=dict(text="PM2.5 (µg/m³)", font=dict(size=11, color=MUTED)),
+                     tickfont=dict(size=11, color=MUTED))
+    fig.update_yaxes(showline=False, ticks="", tickfont=dict(size=13, color=INK))
+    return base(fig, 215, margin=dict(l=8, r=28, t=26, b=8))
 
 
-def history_fig(df):
-    t = [s[-5:] for s in df["waktu (UTC)"]]
-    fig = make_subplots(rows=1, cols=3, specs=[[{"secondary_y": True}] * 3], horizontal_spacing=0.09,
-                        subplot_titles=("Aktivitas api", "Suhu dan kelembapan", "Angin"))
-    fig.add_trace(go.Bar(x=t, y=df["hotspot_count"], name="Hotspot", marker_color="#EA580C"), 1, 1)
-    fig.add_trace(go.Scatter(x=t, y=df["avg_frp"], name="FRP rata-rata (MW)", mode="lines+markers",
-                             line=dict(color="#7C2D12", width=2)), 1, 1, secondary_y=True)
-    fig.add_trace(go.Scatter(x=t, y=df["temperature_2m"], name="Suhu (°C)", mode="lines+markers",
-                             line=dict(color="#DC2626", width=2)), 1, 2)
-    fig.add_trace(go.Scatter(x=t, y=df["relative_humidity_2m"], name="Kelembapan (%)", mode="lines+markers",
-                             line=dict(color="#2563EB", width=2)), 1, 2, secondary_y=True)
-    speed = np.sqrt(df["wind_u"].astype(float) ** 2 + df["wind_v"].astype(float) ** 2)
-    fig.add_trace(go.Scatter(x=t, y=speed, name="Kecepatan angin (m/s)", mode="lines+markers", fill="tozeroy",
-                             line=dict(color="#0891B2", width=2), fillcolor="rgba(8,145,178,0.15)"), 1, 3)
-    fig.update_xaxes(tickfont=dict(size=10, color=INK), gridcolor="#F3F4F6")
-    fig.update_yaxes(gridcolor="#F3F4F6", tickfont=dict(size=10, color=INK))
-    fig.update_annotations(font=dict(size=13, color=INK))
-    plot_layout(fig, 300, legend=dict(orientation="h", y=-0.22, x=0, font=dict(size=11)), margin=dict(l=10, r=10, t=36, b=10))
-    return fig
+def mini_fig(x, y, title, color, kind="line"):
+    y = [float(v) for v in y]
+    fig = go.Figure()
+    if kind == "bar":
+        fig.add_trace(go.Bar(x=x, y=y, marker_color=[ACCENT_SOFT] * (len(y) - 1) + [color],
+                             hovertemplate="%{x}: %{y:.0f}<extra></extra>"))
+        fig.update_yaxes(rangemode="tozero")
+    else:
+        fig.add_trace(go.Scatter(x=x, y=y, mode="lines", line=dict(color=color, width=2),
+                                 hovertemplate="%{x}: %{y:.1f}<extra></extra>"))
+        fig.add_trace(go.Scatter(x=[x[-1]], y=[y[-1]], mode="markers+text", marker=dict(color=color, size=8),
+                                 text=[f"{y[-1]:.1f}"], textposition="top left", cliponaxis=False,
+                                 textfont=dict(size=11, color=INK), hoverinfo="skip"))
+    fig.update_xaxes(tickmode="array", tickvals=x[1::2], tickfont=dict(size=10, color=MUTED), showline=True,
+                     linecolor=GRID, ticks="")
+    fig.update_yaxes(showgrid=True, gridcolor=GRID, showline=False, ticks="", tickfont=dict(size=10, color=MUTED))
+    return base(fig, 190, title=dict(text=title, x=0, xanchor="left", font=dict(size=13, color=INK)),
+                margin=dict(l=8, r=12, t=34, b=8))
 
 
 def map_fig(lat, lon):
-    pts = list(AREA.keys())
-    other = [p for p in pts if p != (lat, lon)]
+    pts = [p for p in AREA if p != (lat, lon)]
     trace = go.Scattermap if hasattr(go, "Scattermap") else go.Scattermapbox
     fig = go.Figure()
-    fig.add_trace(trace(lat=[p[0] for p in other], lon=[p[1] for p in other], mode="markers",
-                        marker=dict(size=11, color="#94A3B8"), text=[AREA[p] for p in other], hoverinfo="text", name="Titik grid lain"))
-    fig.add_trace(trace(lat=[lat], lon=[lon], mode="markers", marker=dict(size=20, color="#E8590C"),
-                        text=[AREA[(lat, lon)]], hoverinfo="text", name="Lokasi kasus"))
-    layout = dict(style="carto-positron", center=dict(lat=37.4, lon=-120.4), zoom=4.5)
-    fig.update_layout(map=layout) if hasattr(go, "Scattermap") else fig.update_layout(mapbox=layout)
-    return plot_layout(fig, 300, showlegend=False, margin=dict(l=0, r=0, t=0, b=0))
+    fig.add_trace(trace(lat=[p[0] for p in pts], lon=[p[1] for p in pts], mode="markers", name="Titik grid lain",
+                        marker=dict(size=9, color="#9CA3AF"), text=[AREA[p] for p in pts], hoverinfo="text"))
+    fig.add_trace(trace(lat=[lat], lon=[lon], mode="markers", name="Lokasi kasus", marker=dict(size=16, color=ACCENT),
+                        text=[AREA[(lat, lon)]], hoverinfo="text"))
+    layout = dict(style="carto-positron", center=dict(lat=37.3, lon=-120.4), zoom=4.1)
+    if hasattr(go, "Scattermap"):
+        fig.update_layout(map=layout)
+    else:
+        fig.update_layout(mapbox=layout)
+    return base(fig, 190, title=dict(text=f"Lokasi: {AREA[(lat, lon)]}", x=0, xanchor="left",
+                                     font=dict(size=13, color=INK)), margin=dict(l=0, r=0, t=34, b=0))
 
 
-def grouped_bars(val, test, key, title, better):
-    short = {"GRU": "GRU", "XGBoost": "XGBoost", "Decision Tree": "Dec. Tree"}
-    xs = [short[m] for m in MODELS]
+def score_fig(val, test, key, title):
+    xs = ["GRU", "XGBoost", "Dec. Tree"]
+    v = [val[m][key] for m in MODELS]
+    t = [test[m][key] for m in MODELS]
     fig = go.Figure()
-    fig.add_trace(go.Bar(name="Validation 2024", x=xs, y=[val[m][key] for m in MODELS], marker_color="#FDBA74",
-                         text=[f"{val[m][key]:.2f}" for m in MODELS], textposition="outside", cliponaxis=False))
-    fig.add_trace(go.Bar(name="Test 2025", x=xs, y=[test[m][key] for m in MODELS], marker_color="#C2410C",
-                         text=[f"{test[m][key]:.2f}" for m in MODELS], textposition="outside", cliponaxis=False))
-    top = max([val[m][key] for m in MODELS] + [test[m][key] for m in MODELS])
-    fig.update_yaxes(range=[0, top * 1.25], gridcolor="#F3F4F6")
-    fig.update_traces(textfont=dict(size=11, color=INK))
-    return plot_layout(fig, 320, barmode="group", title=dict(text=f"<b>{title}</b><br><sup>{better}</sup>", font=dict(size=14)),
-                       legend=dict(orientation="h", y=-0.2, x=0, font=dict(size=11)), margin=dict(l=10, r=10, t=64, b=10))
+    fig.add_trace(go.Bar(x=xs, y=v, marker_color="#D9DDE3", text=[f"{a:.2f}" for a in v], textposition="outside",
+                         cliponaxis=False, textfont=dict(size=11, color=MUTED), hovertemplate="Validation: %{y:.3f}<extra></extra>"))
+    fig.add_trace(go.Bar(x=xs, y=t, marker_color=[ACCENT, "#6B7280", "#6B7280"], text=[f"{a:.2f}" for a in t],
+                         textposition="outside", cliponaxis=False, textfont=dict(size=11, color=INK),
+                         hovertemplate="Test: %{y:.3f}<extra></extra>"))
+    fig.update_yaxes(range=[0, max(v + t) * 1.25], visible=False)
+    fig.update_xaxes(showline=True, linecolor=GRID, ticks="", tickfont=dict(size=12, color=INK))
+    return base(fig, 250, barmode="group", bargap=0.35, bargroupgap=0.08,
+                title=dict(text=title, x=0, xanchor="left", font=dict(size=14, color=INK)), margin=dict(l=8, r=8, t=36, b=8))
 
 
-# ====================================================================== komponen html
-def model_card(name, pred, actual):
-    pred = max(pred, 0.0)
-    color = MODEL_COLOR[name]
-    star = "⭐ " if name == "GRU" else ""
-    tag = " (model terbaik)" if name == "GRU" else ""
-    err = ""
-    if actual is not None:
-        d = pred - actual
-        ec = "#15803D" if abs(d) <= 5 else ("#B45309" if abs(d) <= 15 else "#B91C1C")
-        err = f'<div class="err" style="color:{ec}">Selisih vs aktual: {d:+.1f} µg/m³</div>'
-    H(f'<div class="mcard" style="border-top:5px solid {color}"><div class="mname">{star}{name}{tag}</div>'
-      f'<div class="mval">{pred:.1f} <span class="munit">µg/m³</span></div>{badge(pred)}{err}</div>')
-
-
-def info_card(title, value, note=""):
-    H(f'<div class="card"><div class="card-title">{title}</div><div class="card-value">{value}</div>'
-      f'<div class="card-note">{note}</div></div>')
-
-
-def note(kind, html):
-    H(f'<div class="note note-{kind}">{html}</div>')
-
-
-def section(title, sub=""):
-    H(f'<div class="sec">{title}</div>' + (f'<div class="sec-sub">{sub}</div>' if sub else ""))
-
-
-# ====================================================================== muat model dan data
+# ---------------------------------------------------------------- muat
 models = get_models()
 pool = get_pool()
 F = models["features"]
 val_m, test_m, test_full = get_metrics()
 H(CSS)
 
-# ====================================================================== sidebar: panel kontrol
+# ---------------------------------------------------------------- sidebar
 with st.sidebar:
-    st.markdown("## 🎛️ Panel kontrol")
-    st.markdown("**Langkah 1 · Pilih kasus**")
-    mode = st.radio("Sumber kasus", ["Contoh siap pakai", "Pilih sendiri"], label_visibility="collapsed")
-    if mode == "Contoh siap pakai":
+    st.header("Pengaturan")
+    mode = st.radio("Sumber data", ["Contoh kasus", "Pilih sendiri"], horizontal=True)
+    if mode == "Contoh kasus":
         cases = example_cases()
-        label = st.selectbox("Contoh kasus (data test 2025)", list(cases.keys()))
+        label = st.selectbox("Kasus", list(cases.keys()))
         idx = int(cases[label])
     else:
         grids = sorted(AREA.keys())
-        g = st.selectbox("Titik grid", grids, format_func=lambda x: f"{AREA[x]} ({x[0]:.2f}, {x[1]:.2f})")
+        g = st.selectbox("Lokasi", grids, format_func=lambda x: AREA[x])
         sub = pool[(pool.latitude == g[0]) & (pool.longitude == g[1]) & (pool.pos >= 7)]
         dmin, dmax = sub["timestamp"].min().date(), sub["timestamp"].max().date()
         d = st.date_input("Tanggal (UTC)", value=pd.Timestamp("2025-08-05").date(), min_value=dmin, max_value=dmax)
         hours = sorted(sub[sub["timestamp"].dt.date == d]["timestamp"].dt.hour.unique())
-        hr = st.selectbox("Jam (UTC)", hours if hours else [0], index=min(3, max(len(hours) - 1, 0)))
+        hr = st.selectbox("Jam (UTC)", hours if hours else [0], index=min(3, max(len(hours) - 1, 0)),
+                          format_func=lambda h: f"{int(h):02d}:00")
         hit = sub[(sub["timestamp"].dt.date == d) & (sub["timestamp"].dt.hour == hr)]
         if hit.empty:
-            st.error("Data untuk waktu itu tidak tersedia. Pilih tanggal atau jam lain.")
+            st.error("Data untuk waktu itu tidak ada. Pilih tanggal atau jam lain.")
             st.stop()
         idx = int(hit.index[0])
 
-    st.markdown("**Langkah 2 · Coba skenario (opsional)**")
-    scenario = st.selectbox("Skenario cepat", SC, label_visibility="collapsed")
-    st.caption(SCENARIOS[scenario])
-    edit = st.toggle("Ubah nilai riwayat secara manual", value=False,
-                     help="Tabel data muncul di bagian bawah halaman Demo dan bisa diedit.")
-    if edit:
-        st.info("Edit tabel di bagian bawah halaman Demo. Hasil diperbarui otomatis.")
     st.divider()
-    with st.expander("Cara pakai (3 langkah)", expanded=False):
-        st.markdown("1. Pilih kasus di atas.\n2. Lihat prediksi dan grafik riwayat 24 jam.\n3. Coba skenario atau ubah data, lalu lihat perubahannya.")
-    st.caption("Demo akademik. Bukan alat peringatan resmi.")
+    scenario = st.selectbox("Skenario", SC)
+    st.caption(SCENARIOS[scenario])
+    edit = st.toggle("Edit data manual", value=False, help="Tabel riwayat di bawah halaman Demo bisa diubah.")
+    st.divider()
+    st.caption("Demo akademik, bukan alat peringatan resmi.")
 
-# ====================================================================== hero
-H(f"""<div class="hero"><div class="hero-title">🔥 Prediksi PM2.5 saat Kebakaran Hutan</div>
-<div class="hero-sub">Berapa konsentrasi partikel halus (PM2.5) di udara California, dilihat dari api dan cuaca 24 jam terakhir?</div>
-<div class="chips"><span class="chip">⭐ Model terbaik: GRU</span><span class="chip">MAE test {test_m['GRU']['MAE']:.2f} µg/m³</span>
-<span class="chip">R² test {test_m['GRU']['R2']:.2f}</span><span class="chip">10 titik grid · 2022–2025</span><span class="chip">SDG 3 · Target 3.9</span></div></div>""")
+# ---------------------------------------------------------------- judul
+st.title("Prediksi PM2.5 Kebakaran Hutan")
+st.caption(f"California, 2022–2025. Model utama GRU (MAE test {test_m['GRU']['MAE']:.2f} µg/m³), "
+           "pembanding XGBoost dan Decision Tree.")
 
-tab_demo, tab_why, tab_eval, tab_about = st.tabs(["🎯 Demo prediksi", "⭐ Kenapa GRU?", "📊 Hasil evaluasi", "ℹ️ Tentang"])
+tab_demo, tab_model, tab_eval, tab_about = st.tabs(["Demo", "Perbandingan model", "Evaluasi", "Tentang"])
 
-# ====================================================================== TAB DEMO
+# ---------------------------------------------------------------- DEMO
 with tab_demo:
-    c_ctx, c_res, c_hist, c_edit = st.container(), st.container(), st.container(), st.container()
+    c_main, c_hist, c_edit = st.container(), st.container(), st.container()
 
     row = pool.loc[idx]
     lat, lon, ts_last = float(row["latitude"]), float(row["longitude"]), row["timestamp"]
@@ -365,12 +314,13 @@ with tab_demo:
     start.insert(0, "waktu (UTC)", [t.strftime("%Y-%m-%d %H:%M") for t in stamps])
 
     with c_edit:
-        with st.expander("✏️ Tabel data riwayat 24 jam (klik untuk melihat atau mengubah)", expanded=edit):
-            st.caption("Delapan langkah × 3 jam. Baris terakhir adalah waktu yang diprediksi. " +
-                       ("Sel bisa diedit." if edit else "Aktifkan \"Ubah nilai riwayat secara manual\" di panel kiri untuk mengedit."))
+        st.write("")
+        with st.expander("Data riwayat 24 jam", expanded=edit):
+            st.caption("8 langkah, 3 jam per langkah. Baris terakhir adalah waktu yang diprediksi. " +
+                       ("Klik sel untuk mengubah nilai." if edit else "Nyalakan Edit data manual di sidebar untuk mengubah."))
             edited = st.data_editor(
-                start, disabled=True if not edit else ["waktu (UTC)"], hide_index=True, width="stretch", num_rows="fixed",
-                key=f"ed_{idx}_{SC.index(scenario)}_{edit}",
+                start, disabled=True if not edit else ["waktu (UTC)"], hide_index=True, width="stretch",
+                num_rows="fixed", key=f"ed_{idx}_{SC.index(scenario)}_{edit}",
                 column_config={
                     "hotspot_count": st.column_config.NumberColumn("Hotspot", min_value=0.0, step=1.0, format="%.0f"),
                     "avg_frp": st.column_config.NumberColumn("FRP rata-rata (MW)", min_value=0.0, step=1.0, format="%.1f"),
@@ -381,198 +331,167 @@ with tab_demo:
                     "wind_v": st.column_config.NumberColumn("Angin v (m/s)", step=0.5, format="%.1f"),
                 })
 
-    # ---- hitung prediksi
     base_preds = inf.predict_all(models, inf.complete_window(base_hist, lat, lon, ts_last), F)
-    window = inf.complete_window(edited[inf.EDITABLE], lat, lon, ts_last)
-    preds = inf.predict_all(models, window, F)
+    preds = inf.predict_all(models, inf.complete_window(edited[inf.EDITABLE], lat, lon, ts_last), F)
     unchanged = bool(np.allclose(edited[inf.EDITABLE].to_numpy(float), base_hist.to_numpy(float)))
     actual = float(row["pm25"]) if unchanged else None
     if unchanged:
-        status, status_note = "Data asli", "Riwayat dari data test 2025"
-    elif np.allclose(edited[inf.EDITABLE].to_numpy(float), start[inf.EDITABLE].to_numpy(float)) and scenario != SC[0]:
-        status, status_note = "Skenario what-if", scenario
+        status = "data asli"
+    elif scenario != SC[0] and np.allclose(edited[inf.EDITABLE].to_numpy(float), start[inf.EDITABLE].to_numpy(float)):
+        status = f"skenario: {scenario.lower()}"
     else:
-        status, status_note = "Diubah manual", "Nilai riwayat sudah diedit"
+        status = "diedit manual"
 
-    # ---- konteks
-    with c_ctx:
-        a, b, c, d_ = st.columns(4)
-        with a:
-            info_card("Lokasi", AREA.get((lat, lon), "-"), f"({lat:.2f}, {lon:.2f})")
-        with b:
-            info_card("Waktu yang diprediksi", f"{ts_last:%d %b %Y}", f"{ts_last:%H:%M} UTC")
-        with c:
-            info_card("Status data", status, status_note)
-        with d_:
-            if actual is not None:
-                info_card("PM2.5 aktual", f"{actual:.1f} µg/m³", f"Kategori: {aqi(actual)[0]}")
-            else:
-                info_card("PM2.5 aktual", "—", "Tidak ada, karena data diubah (simulasi)")
-
-    # ---- hasil
-    with c_res:
-        section("Hasil prediksi", "GRU adalah model terbaik. XGBoost dan Decision Tree jadi pembanding.")
-        left, right = st.columns([1, 1.3], gap="large")
+    with c_main:
+        H(f'<div class="kicker"><b style="color:{INK}">{AREA.get((lat, lon), "-")}</b> · {fmt_time(ts_last)} · {status}</div>')
+        left, right = st.columns([1, 1.25], gap="medium")
         with left:
-            H('<div class="card-title">⭐ Prediksi GRU (model terbaik)</div>')
-            show(gauge_fig(preds["GRU"]))
-            H(f'<div style="text-align:center;margin-top:-6px">{badge(preds["GRU"])}</div>')
+            with st.container(border=True):
+                g = max(preds["GRU"], 0.0)
+                name, color, msg = aqi(g)
+                H(f'<div class="kicker">Prediksi PM2.5 (GRU)</div><div class="bignum">{g:.1f}<span>µg/m³</span></div>'
+                  f'<div class="cat"><span class="sq" style="background:{color}"></span>{name}</div><div class="msg">{msg}</div>')
+                show(scale_fig(g, actual))
+                st.caption("Segitiga: prediksi GRU. Garis hitam: nilai aktual." if actual is not None else
+                           "Segitiga: prediksi GRU. Nilai aktual tidak ada karena data diubah.")
         with right:
-            show(compare_fig(preds, actual))
-        m1, m2, m3 = st.columns(3, gap="medium")
-        with m1:
-            model_card("GRU", preds["GRU"], actual)
-        with m2:
-            model_card("XGBoost", preds["XGBoost"], actual)
-        with m3:
-            model_card("Decision Tree", preds["Decision Tree"], actual)
+            with st.container(border=True):
+                H('<div class="kicker">Perbandingan tiga model</div>')
+                show(compare_fig(preds, actual))
+                if actual is not None:
+                    st.caption("Selisih dengan aktual: " + ", ".join(f"{m} {preds[m] - actual:+.1f}" for m in MODELS) + " µg/m³.")
+                else:
+                    st.caption("Simulasi. Tidak ada nilai aktual untuk dibandingkan.")
 
-        st.write("")
-        top = max(max(preds[m] for m in MODELS), actual or 0)
-        lines = []
         if not unchanged:
             dlt = preds["GRU"] - base_preds["GRU"]
-            lines.append(f"<b>Efek perubahan:</b> prediksi GRU berubah dari <b>{base_preds['GRU']:.1f}</b> menjadi <b>{preds['GRU']:.1f}</b> µg/m³ "
-                         f"(<b>{dlt:+.1f}</b>). Ini simulasi model, bukan kejadian nyata.")
-        else:
-            spread = max(preds[m] for m in MODELS) - min(preds[m] for m in MODELS)
-            lines.append(f"GRU memprediksi <b>{preds['GRU']:.1f}</b> µg/m³ (<b>{aqi(preds['GRU'])[0]}</b>), aktualnya <b>{actual:.1f}</b> "
-                         f"(selisih <b>{preds['GRU'] - actual:+.1f}</b>). Beda antar tiga model sampai <b>{spread:.1f}</b> µg/m³.")
-        if top > 55.4:
-            note("bad", "<b>Perhatian:</b> kasus ini PM2.5-nya sangat tinggi. Pada episode ekstrem seperti ini ketiga model cenderung menebak "
-                        "<b>jauh lebih rendah</b> dari kenyataan (rata-rata kurang 74 sampai 85 µg/m³). Ini keterbatasan model yang dibahas di tab Hasil evaluasi.")
-        note("info", "<br>".join(lines))
+            st.info(f"Prediksi GRU berubah dari {base_preds['GRU']:.1f} menjadi {preds['GRU']:.1f} µg/m³ ({dlt:+.1f}). "
+                    "Ini hasil simulasi model, bukan kejadian nyata.")
+        if max(max(preds[m] for m in MODELS), actual or 0) > 55.4:
+            st.warning("PM2.5 di kasus ini sangat tinggi. Pada kondisi seperti ini semua model cenderung menebak "
+                       "jauh lebih rendah dari kenyataan (lihat tab Evaluasi).")
 
-    # ---- riwayat
     with c_hist:
-        section("Kenapa hasilnya begini? Riwayat 24 jam terakhir",
-                "Model membaca delapan langkah (3 jam per langkah) data api dan cuaca di lokasi ini.")
-        show(history_fig(edited))
-        gm, gx = st.columns([1.1, 1], gap="large")
-        with gm:
-            H('<div class="card-title">Lokasi di peta (titik oranye = lokasi kasus ini)</div>')
+        st.subheader("Riwayat 24 jam")
+        st.caption("Data api dan cuaca yang dibaca model. Titik paling kanan adalah waktu yang diprediksi.")
+        x = [s[-5:] for s in edited["waktu (UTC)"]]
+        speed = np.sqrt(edited["wind_u"].astype(float) ** 2 + edited["wind_v"].astype(float) ** 2)
+        r1 = st.columns(3, gap="small")
+        with r1[0]:
+            show(mini_fig(x, edited["hotspot_count"], "Hotspot (titik api)", ACCENT, "bar"))
+        with r1[1]:
+            show(mini_fig(x, edited["avg_frp"], "FRP rata-rata (MW)", ACCENT))
+        with r1[2]:
+            show(mini_fig(x, speed, "Kecepatan angin (m/s)", SLATE))
+        r2 = st.columns(3, gap="small")
+        with r2[0]:
+            show(mini_fig(x, edited["temperature_2m"], "Suhu (°C)", SLATE))
+        with r2[1]:
+            show(mini_fig(x, edited["relative_humidity_2m"], "Kelembapan (%)", SLATE))
+        with r2[2]:
             show(map_fig(lat, lon))
-        with gx:
-            H('<div class="card-title">Cara membaca grafik</div>')
-            note("info",
-                 "<b>Aktivitas api:</b> batang oranye = jumlah hotspot satelit, garis cokelat = kekuatan api (FRP).<br>"
-                 "<b>Suhu dan kelembapan:</b> udara panas dan kering membuat api mudah menyebar.<br>"
-                 "<b>Angin:</b> angin kencang menyebarkan asap, angin tenang membuat asap menumpuk.<br>"
-                 "<b>Langkah terakhir (paling kanan)</b> adalah waktu yang diprediksi. Model membaca ke-8 langkah ini sekaligus.")
 
-# ====================================================================== TAB KENAPA GRU
-with tab_why:
-    section("Kenapa GRU dipilih sebagai model terbaik?", "Empat alasan, lalu catatan jujur di bawahnya.")
-    r1, r2, r3, r4 = st.columns(4, gap="medium")
-    reasons = [
-        ("🏆", "Terbaik di dua periode", "Skor terbaik di validation 2024 <b>dan</b> test 2025 pada MAE, RMSE, dan R². Konsisten, bukan kebetulan satu split."),
-        ("🔒", "Dipilih tanpa melihat test", "GRU sudah unggul di validation sebelum test dibuka. Test hanya dipakai sekali untuk menilai."),
-        ("⏱️", "Cocok dengan datanya", "PM2.5 dipengaruhi api dan angin beberapa jam sebelumnya. GRU membaca urutan 24 jam langsung."),
-        ("🎯", "Paling sedikit meleset besar", f"RMSE test terendah ({test_m['GRU']['RMSE']:.2f} vs {test_m['XGBoost']['RMSE']:.2f} XGBoost), jadi kesalahan besar paling kecil."),
-    ]
-    for col, (ic, ttl, body) in zip([r1, r2, r3, r4], reasons):
-        with col:
-            H(f'<div class="card"><div style="font-size:1.6rem">{ic}</div><div class="mname" style="margin:4px 0">{ttl}</div>'
-              f'<div class="card-note" style="color:{INK}">{body}</div></div>')
+# ---------------------------------------------------------------- PERBANDINGAN MODEL
+with tab_model:
+    st.subheader("Kenapa GRU")
+    st.markdown(
+        f"1. **Terbaik di validation dan test** untuk MAE, RMSE, dan R².\n"
+        f"2. **Dipilih sebelum test dibuka**, jadi pemilihan model tidak dipengaruhi data test.\n"
+        f"3. **Membaca urutan 24 jam langsung.** Asap dipengaruhi api dan angin beberapa jam sebelumnya.\n"
+        f"4. **Kesalahan besar paling sedikit:** RMSE test {test_m['GRU']['RMSE']:.2f}, XGBoost {test_m['XGBoost']['RMSE']:.2f}.")
 
-    section("Perbandingan skor", "Validation 2024 dibanding Test 2025. MAE dan RMSE: makin kecil makin baik. R²: makin besar makin baik.")
+    st.subheader("Skor")
+    st.caption("Batang abu-abu muda: validation 2024. Batang gelap: test 2025. "
+               "MAE dan RMSE makin kecil makin baik, R² makin besar makin baik.")
     g1, g2, g3 = st.columns(3, gap="medium")
     with g1:
-        show(grouped_bars(val_m, test_m, "MAE", "MAE (µg/m³)", "kecil lebih baik"))
+        show(score_fig(val_m, test_m, "MAE", "MAE (µg/m³)"))
     with g2:
-        show(grouped_bars(val_m, test_m, "RMSE", "RMSE (µg/m³)", "kecil lebih baik"))
+        show(score_fig(val_m, test_m, "RMSE", "RMSE (µg/m³)"))
     with g3:
-        show(grouped_bars(val_m, test_m, "R2", "R²", "besar lebih baik"))
+        show(score_fig(val_m, test_m, "R2", "R²"))
+    with st.expander("Tabel skor"):
+        tbl = pd.DataFrame({m: {"MAE val": val_m[m]["MAE"], "RMSE val": val_m[m]["RMSE"], "R² val": val_m[m]["R2"],
+                                "MAE test": test_m[m]["MAE"], "RMSE test": test_m[m]["RMSE"], "R² test": test_m[m]["R2"]}
+                            for m in MODELS}).T
+        st.dataframe(tbl.round(3), width="stretch")
 
-    tbl = pd.DataFrame({m: {"MAE val": val_m[m]["MAE"], "RMSE val": val_m[m]["RMSE"], "R² val": val_m[m]["R2"],
-                            "MAE test": test_m[m]["MAE"], "RMSE test": test_m[m]["RMSE"], "R² test": test_m[m]["R2"]} for m in MODELS}).T
-    st.dataframe(tbl.round(3), width="stretch")
+    tt, ti = test_full["waktu_training_detik"], test_full["waktu_inferensi_test_detik"]
+    st.subheader("Catatan")
+    st.markdown(
+        f"- **GRU menang tipis.** MAE test {test_m['GRU']['MAE']:.3f} dibanding XGBoost {test_m['XGBoost']['MAE']:.3f}, "
+        f"tetapi training {tt['GRU']:.0f} detik dibanding {tt['XGBoost']:.1f} detik dan inferensi sekitar "
+        f"{ti['GRU'] / ti['XGBoost']:.0f}× lebih lambat. XGBoost pilihan masuk akal jika butuh model ringan.\n"
+        "- **Semua model lemah di episode ekstrem.** Saat PM2.5 di atas 55 µg/m³, prediksi rata-rata kurang 74 sampai 85 µg/m³.\n"
+        "- **Fitur api belum terbukti menambah skor** pada data ini (ablasi di laporan).")
 
-    tt = test_full["waktu_training_detik"]
-    ti = test_full["waktu_inferensi_test_detik"]
-    section("Biaya dan catatan jujur")
-    k1, k2 = st.columns(2, gap="medium")
-    with k1:
-        note("warn", f"<b>GRU menang tipis.</b> MAE test GRU {test_m['GRU']['MAE']:.3f} vs XGBoost {test_m['XGBoost']['MAE']:.3f}. "
-                     f"GRU juga jauh lebih mahal: training {tt['GRU']:.0f} detik vs {tt['XGBoost']:.1f} detik (XGBoost), dan inferensi sekitar "
-                     f"{ti['GRU'] / ti['XGBoost']:.0f} kali lebih lambat. Kalau butuh model ringan, XGBoost alternatif yang masuk akal.")
-    with k2:
-        note("bad", "<b>Semua model masih lemah di episode ekstrem.</b> Saat PM2.5 di atas 55 µg/m³, prediksi rata-rata kurang 74 sampai 85 µg/m³. "
-                    "Fitur kebakaran (hotspot dan FRP) juga tidak terbukti menambah skor pada data ini (ablasi di laporan). Model belum layak sebagai sistem peringatan.")
-
-# ====================================================================== TAB EVALUASI
+# ---------------------------------------------------------------- EVALUASI
 with tab_eval:
-    section("Hasil evaluasi di test set 2025", "Test set dipakai sekali. Semua model dinilai pada 29.130 baris yang sama.")
-    e1, e2, e3, e4 = st.columns(4, gap="medium")
-    with e1:
-        info_card("MAE GRU", f"{test_m['GRU']['MAE']:.2f}", "µg/m³ · metrik utama")
-    with e2:
-        info_card("RMSE GRU", f"{test_m['GRU']['RMSE']:.2f}", "µg/m³ · sensitif ke lonjakan")
-    with e3:
-        info_card("R² GRU", f"{test_m['GRU']['R2']:.2f}", "variasi yang dijelaskan")
-    with e4:
-        info_card("Data uji", "29.130", "baris, 10 titik grid, 2025")
+    st.subheader("Skor GRU di test 2025")
+    st.caption("Test set dipakai sekali. Semua model dinilai pada baris yang sama.")
+    e = st.columns(4, gap="small")
+    e[0].metric("MAE", f"{test_m['GRU']['MAE']:.2f}", border=True, help="Rata-rata kesalahan absolut (µg/m³). Metrik utama.")
+    e[1].metric("RMSE", f"{test_m['GRU']['RMSE']:.2f}", border=True, help="Lebih sensitif ke kesalahan besar (µg/m³).")
+    e[2].metric("R²", f"{test_m['GRU']['R2']:.2f}", border=True, help="Proporsi variasi PM2.5 yang dijelaskan model.")
+    e[3].metric("Baris uji", "29.130", border=True, help="10 titik grid, tahun 2025.")
 
     st.write("")
-    sub1, sub2, sub3, sub4, sub5 = st.tabs(["Prediksi vs aktual", "Confusion matrix", "Episode puncak", "Kesalahan per tingkat PM2.5", "Fitur dan model"])
-    with sub1:
-        st.markdown("Titik di dekat garis merah artinya prediksi akurat. Titik dengan nilai aktual tinggi yang jatuh jauh di bawah garis adalah episode asap yang dilewatkan model.")
+    s1, s2, s3, s4, s5 = st.tabs(["Prediksi vs aktual", "Kategori", "Episode puncak", "Kesalahan per tingkat", "Fitur penting"])
+    with s1:
+        st.caption("Titik dekat garis diagonal berarti akurat. Titik tinggi yang jatuh jauh di bawah garis adalah episode asap yang terlewat.")
         st.image(str(FIG_DIR / "test_actual_vs_predicted.png"), width="stretch")
-    with sub2:
-        note("info", "Nilai PM2.5 dikelompokkan ke kategori kualitas udara. Akurasi kategori sekitar 85%, tetapi hampir semuanya dari kategori Baik. "
-                     "Kategori Sangat tidak sehat tidak pernah tertebak benar (0 dari 48).")
+    with s2:
+        st.caption("Akurasi kategori sekitar 85%, tetapi didominasi kategori Baik. Kategori Sangat tidak sehat tidak pernah tertebak (0 dari 48).")
         st.image(str(FIG_DIR / "test_confusion_matrix_aqi.png"), width="stretch")
-    with sub3:
-        note("bad", "Pada puncak 328,8 µg/m³ (Los Angeles, 10 Januari 2025) ketiga model hanya menebak di bawah 40 µg/m³.")
+    with s3:
+        st.caption("Puncak 328,8 µg/m³ di Los Angeles, 10 Januari 2025. Ketiga model menebak di bawah 40 µg/m³.")
         st.image(str(FIG_DIR / "test_peak_episode.png"), width="stretch")
-    with sub4:
-        st.markdown("Rata-rata (prediksi − aktual). Angka negatif berarti model menebak terlalu rendah. Makin tinggi PM2.5, makin besar kesalahannya.")
+    with s4:
+        st.caption("Bias = rata-rata (prediksi − aktual). Negatif berarti menebak terlalu rendah. Makin tinggi PM2.5, makin besar kesalahannya.")
         bias = pd.DataFrame({
-            "Jumlah baris": [22703, 5686, 493, 248],
+            "Baris": [22703, 5686, 493, 248],
             "MAE GRU": [2.75, 7.52, 17.64, 78.66], "MAE XGBoost": [3.06, 6.14, 19.66, 84.96], "MAE Decision Tree": [3.22, 7.61, 18.67, 75.94],
             "Bias GRU": [1.0, -3.2, -17.6, -78.7], "Bias XGBoost": [2.1, -3.5, -19.6, -85.0], "Bias Decision Tree": [1.8, -2.7, -16.9, -74.3],
-        }, index=["≤ 12 (Baik)", "12 – 35,4 (Sedang)", "35,4 – 55,4 (Sensitif)", "> 55,4 (Tidak sehat)"])
+        }, index=["≤ 12 (Baik)", "12–35,4 (Sedang)", "35,4–55,4 (Sensitif)", "> 55,4 (Tidak sehat)"])
         st.dataframe(bias, width="stretch")
-    with sub5:
-        st.markdown("**Perbandingan tiga model** (skor, waktu training, dan waktu inferensi) dan **fitur terpenting**.")
-        st.image(str(FIG_DIR / "test_model_comparison.png"), width="stretch")
+    with s5:
         st.image(str(FIG_DIR / "test_feature_importance.png"), width="stretch")
+        st.image(str(FIG_DIR / "test_model_comparison.png"), width="stretch")
 
-# ====================================================================== TAB TENTANG
+# ---------------------------------------------------------------- TENTANG
 with tab_about:
-    section("Alur proyek", "Dari data mentah sampai demo ini.")
-    p = st.columns(5, gap="small")
-    flow = [("1 · Data", "NASA FIRMS (api) + Open-Meteo CAMS/ERA5 (PM2.5, cuaca). 97.370 baris, 10 titik, 3 jam sekali."),
-            ("2 · Fitur", "55 fitur: api, cuaca, jam, bulan, lag 1–7, rata-rata 24 jam. Tanpa PM2.5 masa lalu."),
-            ("3 · Split", "Kronologis: train 2022–2023, validation 2024, test 2025."),
-            ("4 · Model", "Decision Tree, XGBoost, GRU (128 unit, 59.457 parameter), dituning di validation."),
-            ("5 · Evaluasi", "MAE, RMSE, R² di test 2025, lalu analisis kesalahan dan satu iterasi.")]
-    for col, (t, b) in zip(p, flow):
-        with col:
-            H(f'<div class="card"><div class="mname" style="color:#C2410C">{t}</div><div class="card-note" style="color:{INK};margin-top:6px">{b}</div></div>')
-
-    st.write("")
     a1, a2 = st.columns(2, gap="large")
     with a1:
-        section("Input model")
-        st.markdown("- **Riwayat 8 langkah (24 jam):** jumlah hotspot, FRP rata-rata dan maksimum, suhu, kelembapan, komponen angin (u dan v).\n"
-                    "- **Konteks:** lokasi (lintang, bujur) dan waktu (jam, bulan).\n"
-                    "- **GRU** membaca 14 fitur per langkah. **XGBoost dan Decision Tree** memakai 55 fitur tabular yang dihitung dari riwayat yang sama.\n"
-                    "- **Output:** PM2.5 (µg/m³) di langkah terakhir.")
-        section("Kategori kualitas udara")
-        rows = "".join(f'<div style="display:flex;align-items:center;gap:10px;margin:4px 0"><span class="badge" style="background:{c};color:{t};min-width:200px;text-align:center">{n}</span>'
-                        f'<span style="color:{INK}">{("≤ " + str(l)) if l != float("inf") else "> 150,4"} µg/m³</span></div>'
-                        for l, n, c, t, _ in AQI)
-        H(f'<div>{rows}</div>')
+        st.subheader("Alur proyek")
+        st.markdown(
+            "| Tahap | Isi |\n|---|---|\n"
+            "| Data | NASA FIRMS (api) dan Open-Meteo CAMS/ERA5 (PM2.5, cuaca). 97.370 baris, 10 titik, tiap 3 jam. |\n"
+            "| Fitur | 55 fitur api, cuaca, waktu, lag 1–7, dan rata-rata 24 jam. Tanpa PM2.5 masa lalu. |\n"
+            "| Split | Kronologis: train 2022–2023, validation 2024, test 2025. |\n"
+            "| Model | Decision Tree, XGBoost, GRU (128 unit), dituning di validation. |\n"
+            "| Evaluasi | MAE, RMSE, R² di test 2025, lalu analisis kesalahan. |")
+        st.subheader("Input model")
+        st.markdown("- Riwayat 8 langkah (24 jam): hotspot, FRP rata-rata dan maksimum, suhu, kelembapan, angin u dan v.\n"
+                    "- Konteks: lokasi dan waktu (jam, bulan).\n"
+                    "- GRU membaca 14 fitur per langkah. XGBoost dan Decision Tree memakai 55 fitur tabular dari riwayat yang sama.\n"
+                    "- Output: PM2.5 (µg/m³) di langkah terakhir.")
     with a2:
-        section("Keterbatasan")
-        st.markdown("- Hanya **10 titik grid** di California dan sekitar 3,3 tahun data.\n"
-                    "- PM2.5 berasal dari **reanalysis** (estimasi model), bukan sensor di lapangan.\n"
-                    "- Model **menebak terlalu rendah** pada episode asap tebal.\n"
-                    "- Hasil **what-if** adalah simulasi model, bukan prediksi kejadian nyata.\n"
-                    "- Ini demo akademik, **bukan** alat peringatan atau dasar keputusan kesehatan.")
-        section("Tautan")
-        st.markdown("- Kode dan laporan lengkap: [GitHub](https://github.com/Achmad-Wildan-M/wildfire-pm25-prediction)\n"
-                    "- Proyek mata kuliah Data Science, Kelompok 12, Politeknik Negeri Madiun.")
+        st.subheader("Kategori kualitas udara")
+        rows = "".join(
+            f'<tr><td><span class="sq" style="background:{c}"></span></td><td>{n}</td>'
+            f'<td style="text-align:right">{("≤ " + format(lim, "g")) if lim != float("inf") else "> 150,4"}</td></tr>'
+            for lim, n, c, _ in AQI)
+        H(f'<table style="width:100%;border-collapse:collapse"><tr><th></th><th style="text-align:left">Kategori</th>'
+          f'<th style="text-align:right">PM2.5 (µg/m³)</th></tr>{rows}</table>')
+        st.caption("Batas kategori mengikuti tabel AQI PM2.5 US EPA yang dipakai di laporan.")
+        st.subheader("Keterbatasan")
+        st.markdown("- Hanya 10 titik grid di California, sekitar 3,3 tahun data.\n"
+                    "- PM2.5 berasal dari reanalysis (estimasi model), bukan sensor lapangan.\n"
+                    "- Model menebak terlalu rendah saat asap tebal.\n"
+                    "- Hasil skenario adalah simulasi, bukan prediksi kejadian nyata.")
+        st.subheader("Tautan")
+        st.markdown("[Kode dan laporan di GitHub](https://github.com/Achmad-Wildan-M/wildfire-pm25-prediction)  \n"
+                    "Proyek Data Science, Kelompok 12, Politeknik Negeri Madiun.")
 
-st.caption("Prediksi hanya untuk demonstrasi akademik. Data: NASA FIRMS dan Open-Meteo (CAMS + ERA5), California 2022–2025.")
+st.divider()
+st.caption("Data: NASA FIRMS dan Open-Meteo (CAMS, ERA5), California 2022–2025. Untuk keperluan akademik.")
